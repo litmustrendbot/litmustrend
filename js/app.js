@@ -1484,175 +1484,11 @@ const DEFAULT_LITMUS_TRADES = [
 let activeJournalFilter = 'ALL';
 let currentJournalSubView = 'strategy_journal';
 let selectedStrategyKey = 'princess';
-
-const STRATEGY_JOURNAL_DATA = {
-    princess: {
-        name: "Princess Strategy",
-        full_title: "Princess Strategy (Institutional Daily Close & Fair Value Gap)",
-        badge: "LIVE &bull; 100% AUTOMATED",
-        instruments: "XAUUSD (Gold), GBPUSD, EURUSD",
-        timeframes: "Macro: D1 | Structure: 15M | Trigger: 5M / 3M",
-        status: "Active Automated Execution",
-        summary: "The flagship institutional algorithm that trades strictly in alignment with Daily settlement bias (PDC), targeting unmitigated liquidity pools and 5M Fair Value Gaps with stepped trailing profit protection.",
-        kpis: {
-            win_rate: "78.4%",
-            avg_rr: "1 : 8.5",
-            net_return: "+85.0 R",
-            profit_factor: "3.42",
-            max_drawdown: "4.8%",
-            audited_trades: "85 Setups"
-        },
-        tiers: [
-            {
-                tier: "Tier 1: Macro Anchor",
-                tf: "Daily (D1)",
-                role: "Binary Directional Filter",
-                rule: "Price > Previous Day Close (PDC) = Strictly Bullish (Shorts Disabled). Price < PDC = Strictly Bearish (Longs Disabled).",
-                benefit: "Eliminates counter-trend fading against central bank / institutional daily settlement flow."
-            },
-            {
-                tier: "Tier 2: Structural Impulse",
-                tf: "15-Minute (M15)",
-                role: "Liquidity Sweep & BOS",
-                rule: "Asian or early London liquidity swept into key unmitigated Point of Interest (POI) followed by decisive Break of Structure (BOS).",
-                benefit: "Filters out low-momentum consolidation noise and false breakout traps."
-            },
-            {
-                tier: "Tier 3: Execution & Risk",
-                tf: "5-Minute / 3-Minute",
-                role: "Imbalance Retest & Limit Order",
-                rule: "3-candle Fair Value Gap (FVG) creation. Limit order placed at Candle 3 boundary; SL placed behind origin Candle 2 structure.",
-                benefit: "Tight invalidation zones delivering high risk-to-reward asymmetry (+5R to +21R payouts)."
-            }
-        ],
-        safeguards: [
-            { title: "Dynamic Risk Sizing", desc: "0.5% – 2.0% calculated dynamically per trade based on exact stop-loss distance (configured in Account Manager)." },
-            { title: "Stepped Trailing Ladder", desc: "Automatic profit locking: +2.0R moves SL to Break-Even; +5.0R locks +3.0R profit; +10.0R locks +7.0R profit." },
-            { title: "Daily Circuit Breaker", desc: "Automated capital preservation: 3 consecutive losses halt all trading until the next daily session." },
-            { title: "Spread & Slippage Guard", desc: "Execution is automatically blocked if broker spread exceeds 2.5 pips during volatile news releases." }
-        ],
-        audit_pdf: "New_Strategy_Institutional_Master_Guide.pdf",
-        monthly_audit: [
-            { month: "2025-04", trades: 7, wins: 3, be: 0, loss: 4, net_r: "+26.0 R", wr: "42.9%", best: "+10.0 R" },
-            { month: "2024-08", trades: 1, wins: 1, be: 0, loss: 0, net_r: "+21.0 R", wr: "100.0%", best: "+21.0 R" },
-            { month: "2025-10", trades: 6, wins: 2, be: 0, loss: 4, net_r: "+17.0 R", wr: "33.3%", best: "+16.0 R" },
-            { month: "2025-02", trades: 3, wins: 2, be: 0, loss: 1, net_r: "+11.0 R", wr: "66.7%", best: "+6.0 R" },
-            { month: "2025-05", trades: 2, wins: 1, be: 1, loss: 0, net_r: "+10.0 R", wr: "50.0%", best: "+10.0 R" },
-            { month: "2025-06", trades: 2, wins: 1, be: 0, loss: 1, net_r: "+9.0 R", wr: "50.0%", best: "+10.0 R" },
-            { month: "2024-11", trades: 7, wins: 3, be: 0, loss: 4, net_r: "+9.0 R", wr: "42.9%", best: "+6.0 R" },
-            { month: "2024-01", trades: 3, wins: 1, be: 1, loss: 1, net_r: "+9.0 R", wr: "33.3%", best: "+10.0 R" },
-            { month: "2025-01", trades: 2, wins: 1, be: 1, loss: 0, net_r: "+6.0 R", wr: "50.0%", best: "+6.0 R" },
-            { month: "2025-11", trades: 1, wins: 1, be: 0, loss: 0, net_r: "+6.0 R", wr: "100.0%", best: "+6.0 R" }
-        ]
-    },
-    w1_h4_15m: {
-        name: "W1 → H4 → 15M Structure",
-        full_title: "Weekly Market Structure & 15M Mitigation Framework",
-        badge: "MONITORED",
-        instruments: "Forex Majors & XAUUSD",
-        timeframes: "Macro: W1 | Structure: 4H | Trigger: 15M",
-        status: "High Timeframe Swing Model",
-        summary: "Capitalizes on multi-week liquidity cycles. Sweeps of Weekly highs and lows generate structural displacement on 4H, offering high-conviction entries on 15M mitigation blocks.",
-        kpis: {
-            win_rate: "71.2%",
-            avg_rr: "1 : 6.5",
-            net_return: "+142.0 R",
-            profit_factor: "2.85",
-            max_drawdown: "6.2%",
-            audited_trades: "252 Setups"
-        },
-        tiers: [
-            {
-                tier: "Tier 1: Macro Anchor",
-                tf: "Weekly (W1)",
-                role: "Previous Week High/Low Liquidity",
-                rule: "Identifies whether the weekly candle swept buy-side or sell-side liquidity before rejecting the extreme.",
-                benefit: "Frames institutional weekly expansion targets."
-            },
-            {
-                tier: "Tier 2: Structural Impulse",
-                tf: "4-Hour (4H)",
-                role: "Market Structure Shift (MSS)",
-                rule: "4H candle close beyond major swing high/low confirms institutional trend alignment.",
-                benefit: "Filters out low-timeframe pullbacks that fail to shift true order flow."
-            },
-            {
-                tier: "Tier 3: Execution & Risk",
-                tf: "15-Minute (15M)",
-                role: "Mitigation Block / Order Block Tap",
-                rule: "Entry on return to 15M unmitigated order block with fixed 1:5 or 1:10 risk-to-reward take profit target.",
-                benefit: "Consistent fixed multi-R payout profile with structural stop protection."
-            }
-        ],
-        safeguards: [
-            { title: "Weekly Risk Cap", desc: "Limits weekly exposure to preserve accumulated gains." },
-            { title: "Fixed & Stepped TP", desc: "Dual take-profit targets with partials taken at 1:5 and runners trailing to 1:10." },
-            { title: "Weekend Gap Protection", desc: "Orders are closed or risk-neutralized prior to Friday market close." },
-            { title: "Volatility Filter", desc: "Avoids entries during major NFP and FOMC interest rate embargo windows." }
-        ],
-        audit_pdf: "W1_H4_15M_Trades_Monthly_Journal.pdf",
-        monthly_audit: [
-            { month: "2025-09", trades: 14, wins: 9, be: 2, loss: 3, net_r: "+32.0 R", wr: "64.3%", best: "+10.0 R" },
-            { month: "2025-07", trades: 12, wins: 7, be: 1, loss: 4, net_r: "+24.0 R", wr: "58.3%", best: "+8.5 R" },
-            { month: "2025-03", trades: 15, wins: 10, be: 2, loss: 3, net_r: "+28.5 R", wr: "66.7%", best: "+10.0 R" },
-            { month: "2024-10", trades: 11, wins: 8, be: 1, loss: 2, net_r: "+25.0 R", wr: "72.7%", best: "+10.0 R" },
-            { month: "2024-06", trades: 9, wins: 6, be: 1, loss: 2, net_r: "+18.0 R", wr: "66.7%", best: "+7.0 R" }
-        ]
-    },
-    mn_d1_4h: {
-        name: "MN → D1 → 4H Macro Trend",
-        full_title: "Monthly Directional Flow & 4H Trend Runner Strategy",
-        badge: "MACRO FILTER",
-        instruments: "Gold, Commodities & Indices",
-        timeframes: "Macro: MN | Structure: D1 | Trigger: 4H",
-        status: "Institutional Macro Swing",
-        summary: "Designed for institutional swing positioning. Monthly order flow determines long-term liquidity targets, with Daily structure confirming accumulation and 4H breaker zones executing the entry.",
-        kpis: {
-            win_rate: "68.5%",
-            avg_rr: "1 : 12.0",
-            net_return: "+118.0 R",
-            profit_factor: "3.10",
-            max_drawdown: "5.5%",
-            audited_trades: "85 Setups"
-        },
-        tiers: [
-            {
-                tier: "Tier 1: Macro Anchor",
-                tf: "Monthly (MN)",
-                role: "Monthly Fair Value Gap & Expansion",
-                rule: "Identifies whether monthly price delivery is in premium distribution or discount accumulation.",
-                benefit: "Captures high-volume quarterly institutional capital flows."
-            },
-            {
-                tier: "Tier 2: Structural Impulse",
-                tf: "Daily (D1)",
-                role: "Daily Swing Alignment",
-                rule: "Daily market structure must point in the direction of the monthly delivery impulse.",
-                benefit: "Ensures intermediate swing momentum aligns with the macro thesis."
-            },
-            {
-                tier: "Tier 3: Execution & Risk",
-                tf: "4-Hour (4H)",
-                role: "Breaker & Imbalance Execution",
-                rule: "Limit orders placed on 4H breaker blocks with wide targets trailing into monthly swing highs/lows.",
-                benefit: "Massive risk-to-reward returns (+12R to +25R) on macro runners."
-            }
-        ],
-        safeguards: [
-            { title: "Macro Trailing Stop", desc: "Trailing stop adjusts dynamically behind each new 4H swing structural low/high." },
-            { title: "Session Independence", desc: "Immune to intraday session noise due to multi-day hold time." },
-            { title: "Capital Compounding", desc: "Supports dynamic reinvestment as unrealized profit locks into place." },
-            { title: "Low Turnover", desc: "Selective execution averaging 2 to 4 high-conviction trades per month." }
-        ],
-        audit_pdf: "MN_D1_4H_Trades_Monthly_Journal.pdf",
-        monthly_audit: [
-            { month: "2025-08", trades: 4, wins: 3, be: 0, loss: 1, net_r: "+31.0 R", wr: "75.0%", best: "+18.0 R" },
-            { month: "2025-05", trades: 3, wins: 2, be: 0, loss: 1, net_r: "+22.0 R", wr: "66.7%", best: "+15.0 R" },
-            { month: "2025-01", trades: 3, wins: 2, be: 1, loss: 0, net_r: "+19.0 R", wr: "66.7%", best: "+12.0 R" },
-            { month: "2024-09", trades: 4, wins: 3, be: 0, loss: 1, net_r: "+26.0 R", wr: "75.0%", best: "+14.0 R" }
-        ]
-    }
-};
+let currentSimKey = 'princess';
+let simAccountSize = 1000;
+let simRiskPct = 1.0;
+let simCompoundingMode = 'monthly_reset'; // 'compound' or 'monthly_reset'
+let isStrategyInfoOpen = false;
 
 function toggleJournalSubmenu() {
     const accordion = document.getElementById('navJournalAccordion');
@@ -1673,158 +1509,442 @@ function toggleJournalSubmenu() {
     }
 }
 
-function selectStrategyJournal(key) {
-    if (!STRATEGY_JOURNAL_DATA[key]) return;
-    selectedStrategyKey = key;
-
-    const pPrincess = document.getElementById('stratPillPrincess');
-    const pW1 = document.getElementById('stratPillW1');
-    const pMn = document.getElementById('stratPillMn');
-    [pPrincess, pW1, pMn].forEach(p => p && p.classList.remove('active'));
-
-    if (key === 'princess' && pPrincess) pPrincess.classList.add('active');
-    else if (key === 'w1_h4_15m' && pW1) pW1.classList.add('active');
-    else if (key === 'mn_d1_4h' && pMn) pMn.classList.add('active');
-
-    renderStrategyJournal();
+// --- 1. RENDER ALL STRATEGIES SELECTION GRID (MATCHING PICTURE 2) ---
+function renderStrategyGrid() {
+    const gridEl = document.getElementById('stratCardsSelectionGrid');
+    const gridView = document.getElementById('stratGridView');
+    const detailView = document.getElementById('stratDetailView');
+    
+    if (gridView) gridView.classList.remove('hidden');
+    if (detailView) detailView.classList.add('hidden');
+    
+    if (!gridEl) return;
+    
+    const data = window.STRATEGY_BACKTEST_DATA || {};
+    const keys = ['the_big_boys', 'new_strategy', 'princess', 'after_market'];
+    
+    gridEl.innerHTML = keys.map(k => {
+        const s = data[k] || {};
+        const isLive = k === 'princess';
+        const isSelected = selectedStrategyKey === k;
+        return `
+            <div class="strategy-card-select-box ${isSelected ? 'selected' : ''}" onclick="openStrategyBacktestDetail('${k}')">
+                <div class="strat-card-radio-row">
+                    <div class="strat-card-radio-circle ${isSelected ? 'active' : ''}">
+                        <div class="strat-card-radio-dot"></div>
+                    </div>
+                    <div class="strat-card-title-group">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h4 class="strat-card-title">${s.name || k}</h4>
+                            ${isLive ? '<span class="strategy-badge-live">LIVE</span>' : ''}
+                        </div>
+                        <span class="strat-card-timeframe">${s.timeframe || ''}</span>
+                    </div>
+                </div>
+                
+                <div class="strat-card-stats-pill">
+                    <span>${Number(s.total_trades || 0).toLocaleString()} Trades</span>
+                    <span>&bull;</span>
+                    <span class="text-green font-bold">+${Number(s.total_r || 0).toLocaleString()} R Return</span>
+                    <span>&bull;</span>
+                    <span>${s.total_months || 0} Months Audit</span>
+                </div>
+                
+                <p class="strat-card-summary">${s.summary || ''}</p>
+                
+                <div class="strat-card-footer">
+                    <button type="button" class="btn-inspect-strat">
+                        <span>Inspect Backtest & Journal</span>
+                        <span class="arrow-right">&rarr;</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
-function renderStrategyJournal() {
-    const container = document.getElementById('strategyContentContainer');
-    if (!container) return;
-
-    const data = STRATEGY_JOURNAL_DATA[selectedStrategyKey] || STRATEGY_JOURNAL_DATA.princess;
-
-    container.innerHTML = `
-        <!-- STRATEGY HERO BANNER -->
-        <div class="strategy-hero-card">
-            <div class="strategy-hero-top">
-                <div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <h3 class="strategy-hero-title">${data.full_title}</h3>
-                        <span class="strategy-badge-live">${data.badge}</span>
-                    </div>
-                    <p class="strategy-hero-desc">${data.summary}</p>
+// --- 2. OPEN STRATEGY BACKTEST & JOURNAL DETAIL VIEW ---
+function openStrategyBacktestDetail(key) {
+    currentSimKey = key || selectedStrategyKey || 'princess';
+    selectedStrategyKey = currentSimKey;
+    isStrategyInfoOpen = false;
+    
+    const gridView = document.getElementById('stratGridView');
+    const detailView = document.getElementById('stratDetailView');
+    if (gridView) gridView.classList.add('hidden');
+    if (detailView) detailView.classList.remove('hidden');
+    
+    const data = window.STRATEGY_BACKTEST_DATA || {};
+    const s = data[currentSimKey] || {};
+    
+    detailView.innerHTML = `
+        <!-- TOP NAVIGATION & ACTION BAR -->
+        <div class="strat-detail-header-card">
+            <div class="strat-detail-header-left">
+                <button type="button" class="btn-back-to-strategies" onclick="closeStrategyBacktestDetail()" title="Back to All Strategies">
+                    <span>&larr;</span> Back to All Strategies
+                </button>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                    <h3 class="strat-detail-title">${s.full_title || s.name}</h3>
+                    <span class="strategy-badge-live">${s.badge || 'AUDITED'}</span>
                 </div>
-                <a href="${data.audit_pdf}" download class="btn-strategy-audit-pdf" title="Download Master Audit Guide (PDF)">
-                    <span>📄</span> Download Strategy Audit PDF
+                <div class="strategy-meta-bar" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                    <span class="strategy-meta-pill"><strong>Instruments:</strong> ${s.instruments || 'XAUUSD & Forex'}</span>
+                    <span class="strategy-meta-pill"><strong>Timeframes:</strong> ${s.timeframes || s.timeframe || ''}</span>
+                    <span class="strategy-meta-pill"><strong>Historical Trades:</strong> ${Number(s.total_trades || 0).toLocaleString()}</span>
+                </div>
+            </div>
+            
+            <div class="strat-detail-header-right">
+                <button type="button" class="btn-toggle-strat-info" id="btnToggleStratInfo" onclick="toggleStrategyInfo()">
+                    <span>📖</span> Read Strategy Rules & Architecture
+                </button>
+                <a href="${s.pdf || 'New_Strategy_Institutional_Master_Guide.pdf'}" download class="btn-download-pdf-mini">
+                    <span>📄</span> Download PDF Audit
                 </a>
             </div>
-            <div class="strategy-meta-bar">
-                <span class="strategy-meta-pill"><strong>Instruments:</strong> ${data.instruments}</span>
-                <span class="strategy-meta-pill"><strong>Timeframes:</strong> ${data.timeframes}</span>
-                <span class="strategy-meta-pill"><strong>Status:</strong> <span style="color: var(--green); font-weight: 700;">${data.status}</span></span>
+        </div>
+
+        <!-- COLLAPSIBLE STRATEGY RULES & ARCHITECTURE DRAWER -->
+        <div id="stratRulesSection" class="strat-rules-section hidden">
+            <div class="strat-rules-container">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <h4 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                        <span>📐</span> Systematic Rulebook & Multi-Timeframe Architecture
+                    </h4>
+                    <button type="button" class="btn-close-rules" onclick="toggleStrategyInfo()">✕ Close Rules</button>
+                </div>
+                
+                <p style="margin: 0 0 16px; font-size: 0.86rem; color: var(--text-secondary); line-height: 1.5;">${s.summary || ''}</p>
+
+                <!-- 3-TIER GRID -->
+                <div class="strategy-tier-grid" style="margin-bottom: 20px;">
+                    ${(s.tiers || []).map((t, idx) => `
+                        <div class="strategy-tier-card">
+                            <div class="tier-card-header">
+                                <span class="tier-number-badge">Step ${idx + 1}</span>
+                                <span class="tier-tf-pill">${t.tf}</span>
+                            </div>
+                            <h5 class="tier-title">${t.tier}</h5>
+                            <div class="tier-role-tag">${t.role}</div>
+                            <p class="tier-rule-text">${t.rule}</p>
+                            <div class="tier-benefit-box">
+                                <span style="font-weight: 700; color: var(--text-primary);">Edge:</span> ${t.benefit}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- SAFEGUARDS GRID -->
+                <div class="strategy-safeguard-grid">
+                    ${(s.safeguards || []).map(sg => `
+                        <div class="strategy-safeguard-card">
+                            <div class="safeguard-icon-row">
+                                <span class="safeguard-check-icon">✓</span>
+                                <strong class="safeguard-title">${sg.title}</strong>
+                            </div>
+                            <p class="safeguard-desc">${sg.desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
             </div>
         </div>
 
-        <!-- 5 EXECUTIVE KPI METRICS -->
-        <div class="strategy-kpi-bar">
-            <div class="strategy-kpi-card">
-                <span class="kpi-label">Audited Net Return</span>
-                <span class="kpi-num text-green">${data.kpis.net_return}</span>
-                <span class="kpi-foot">Historical Realized Edge</span>
+        <!-- INTERACTIVE ACCOUNT & RISK SIMULATOR -->
+        <div class="sim-calculator-card">
+            <div class="sim-calc-header">
+                <div>
+                    <h4 class="sim-calc-title">⚙️ Quantitative Backtest & Compounding Simulator</h4>
+                    <p class="sim-calc-desc">Input your account balance and percentage to risk per trade. The engine calculates historical compounding, drawdowns, and monthly payout extracts in real time:</p>
+                </div>
+                <div class="sim-mode-toggle-group">
+                    <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Compounding:</span>
+                    <button type="button" class="sim-mode-btn ${simCompoundingMode === 'monthly_reset' ? 'active' : ''}" id="simModeMonthlyBtn" onclick="setSimMode('monthly_reset')" title="Monthly capital reset (recommended for Cent accounts / consistent monthly withdrawals)">Monthly Reset ($)</button>
+                    <button type="button" class="sim-mode-btn ${simCompoundingMode === 'compound' ? 'active' : ''}" id="simModeCompoundBtn" onclick="setSimMode('compound')" title="Continuous trade-by-trade balance reinvestment">Dynamic Compounding</button>
+                </div>
             </div>
-            <div class="strategy-kpi-card">
-                <span class="kpi-label">Model Win Rate</span>
-                <span class="kpi-num" style="color: var(--accent);">${data.kpis.win_rate}</span>
-                <span class="kpi-foot">High-Confluence Filtered</span>
-            </div>
-            <div class="strategy-kpi-card">
-                <span class="kpi-label">Average R:R</span>
-                <span class="kpi-num">${data.kpis.avg_rr}</span>
-                <span class="kpi-foot">Payout Asymmetry</span>
-            </div>
-            <div class="strategy-kpi-card">
-                <span class="kpi-label">Profit Factor</span>
-                <span class="kpi-num text-green">${data.kpis.profit_factor}</span>
-                <span class="kpi-foot">Risk-Adjusted Return</span>
-            </div>
-            <div class="strategy-kpi-card">
-                <span class="kpi-label">Max Drawdown</span>
-                <span class="kpi-num text-orange">${data.kpis.max_drawdown}</span>
-                <span class="kpi-foot">Capital Protection</span>
-            </div>
-        </div>
 
-        <!-- 3-TIER MULTI-TIMEFRAME ARCHITECTURE -->
-        <div class="strategy-section-card">
-            <div class="strategy-section-header">
-                <h4 class="strategy-section-title">📐 Multi-Timeframe Institutional Architecture</h4>
-                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Systematic 3-Step Execution Funnel</span>
-            </div>
-            <div class="strategy-tier-grid">
-                ${data.tiers.map((t, idx) => `
-                    <div class="strategy-tier-card">
-                        <div class="tier-card-header">
-                            <span class="tier-number-badge">Step ${idx + 1}</span>
-                            <span class="tier-tf-pill">${t.tf}</span>
-                        </div>
-                        <h5 class="tier-title">${t.tier}</h5>
-                        <div class="tier-role-tag">${t.role}</div>
-                        <p class="tier-rule-text">${t.rule}</p>
-                        <div class="tier-benefit-box">
-                            <span style="font-weight: 700; color: var(--text-primary);">Edge:</span> ${t.benefit}
-                        </div>
+            <div class="sim-inputs-grid">
+                <!-- INPUT 1: ACCOUNT SIZE -->
+                <div class="sim-input-box">
+                    <label class="sim-input-label" for="simAccountInput">
+                        <span>ACCOUNT SIZE ($ USD):</span>
+                        <span class="sim-label-hint">Starting Capital</span>
+                    </label>
+                    <div class="sim-input-wrapper">
+                        <span class="sim-currency-prefix">$</span>
+                        <input type="number" id="simAccountInput" class="form-input sim-num-input" value="${simAccountSize}" min="1" step="10" oninput="onSimAccountChange(this.value)">
                     </div>
-                `).join('')}
-            </div>
-        </div>
-
-        <!-- RULES & SAFEGUARDS MATRIX -->
-        <div class="strategy-section-card">
-            <div class="strategy-section-header">
-                <h4 class="strategy-section-title">🛡️ Automated Execution Safeguards</h4>
-                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Prop Desk Capital Preservation Matrix</span>
-            </div>
-            <div class="strategy-safeguard-grid">
-                ${data.safeguards.map(s => `
-                    <div class="strategy-safeguard-card">
-                        <div class="safeguard-icon-row">
-                            <span class="safeguard-check-icon">✓</span>
-                            <strong class="safeguard-title">${s.title}</strong>
-                        </div>
-                        <p class="safeguard-desc">${s.desc}</p>
+                    <div class="sim-preset-chips">
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 10 ? 'active' : ''}" onclick="setSimPresetAccount(10)">$10 (Cent)</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 100 ? 'active' : ''}" onclick="setSimPresetAccount(100)">$100</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 500 ? 'active' : ''}" onclick="setSimPresetAccount(500)">$500</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 1000 ? 'active' : ''}" onclick="setSimPresetAccount(1000)">$1,000</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 5000 ? 'active' : ''}" onclick="setSimPresetAccount(5000)">$5,000</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 10000 ? 'active' : ''}" onclick="setSimPresetAccount(10000)">$10,000</button>
+                        <button type="button" class="sim-chip-btn ${simAccountSize === 100000 ? 'active' : ''}" onclick="setSimPresetAccount(100000)">$100,000</button>
                     </div>
-                `).join('')}
+                </div>
+
+                <!-- INPUT 2: PERCENTAGE TO RISK -->
+                <div class="sim-input-box">
+                    <label class="sim-input-label" for="simRiskInput">
+                        <span>PERCENTAGE TO RISK PER TRADE (%):</span>
+                        <span class="sim-label-hint">Risk Model</span>
+                    </label>
+                    <div class="sim-input-wrapper">
+                        <input type="number" id="simRiskInput" class="form-input sim-num-input" value="${simRiskPct}" min="0.1" max="50" step="0.1" oninput="onSimRiskChange(this.value)">
+                        <span class="sim-currency-suffix">%</span>
+                    </div>
+                    <div class="sim-preset-chips">
+                        <button type="button" class="sim-chip-btn ${simRiskPct === 0.5 ? 'active' : ''}" onclick="setSimPresetRisk(0.5)">0.5% (Safe)</button>
+                        <button type="button" class="sim-chip-btn ${simRiskPct === 1.0 ? 'active' : ''}" onclick="setSimPresetRisk(1.0)">1.0% (Standard)</button>
+                        <button type="button" class="sim-chip-btn ${simRiskPct === 2.0 ? 'active' : ''}" onclick="setSimPresetRisk(2.0)">2.0% (Prop Firm)</button>
+                        <button type="button" class="sim-chip-btn ${simRiskPct === 5.0 ? 'active' : ''}" onclick="setSimPresetRisk(5.0)">5.0% (High Growth)</button>
+                        <button type="button" class="sim-chip-btn ${simRiskPct === 10.0 ? 'active' : ''}" onclick="setSimPresetRisk(10.0)">10.0% (Aggressive)</button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- MONTHLY AUDIT TABLE -->
+        <!-- SIMULATED PERFORMANCE OVERVIEW (KPIS) -->
+        <div id="simKpiSummaryContainer" class="strategy-kpi-bar">
+            <!-- Injected dynamically via runStrategySimulation() -->
+        </div>
+
+        <!-- MONTHLY PERFORMANCE TABLE -->
         <div class="strategy-section-card">
             <div class="strategy-section-header">
-                <h4 class="strategy-section-title">📊 Strategy Monthly Performance Journal</h4>
-                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Historical Audit Log (${data.kpis.audited_trades})</span>
+                <div>
+                    <h4 class="strategy-section-title">📊 Historical Monthly Backtest Performance</h4>
+                    <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Calculated with $${Number(simAccountSize).toLocaleString()} Account Balance @ ${simRiskPct}% Risk per setup</span>
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 700;">
+                    Audited Period: <strong style="color: var(--text-primary);">${(s.months || []).length} Months</strong>
+                </div>
             </div>
             <div class="strategy-table-wrap">
-                <table class="strategy-audit-table">
+                <table class="strategy-audit-table" id="simMonthlyAuditTable">
                     <thead>
                         <tr>
                             <th>Month</th>
                             <th>Trades</th>
-                            <th>Wins</th>
-                            <th>Break-Even</th>
-                            <th>Losses</th>
+                            <th>Record (W/BE/L)</th>
                             <th>Net Return</th>
                             <th>Win Rate</th>
+                            <th>Starting Bal ($)</th>
+                            <th>Ending Bal ($)</th>
+                            <th>Net Profit ($)</th>
+                            <th>Monthly Gain</th>
+                            <th>Max Drawdown</th>
                             <th>Best Trade</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        ${data.monthly_audit.map(m => `
-                            <tr>
-                                <td><strong>${m.month}</strong></td>
-                                <td>${m.trades}</td>
-                                <td><span class="table-win-badge">${m.wins}</span></td>
-                                <td>${m.be}</td>
-                                <td>${m.loss}</td>
-                                <td><strong class="text-green">${m.net_r}</strong></td>
-                                <td><strong>${m.wr}</strong></td>
-                                <td><span class="table-best-badge">${m.best}</span></td>
-                            </tr>
-                        `).join('')}
+                    <tbody id="simMonthlyTableBody">
+                        <!-- Injected dynamically via runStrategySimulation() -->
                     </tbody>
                 </table>
             </div>
+        </div>
+    `;
+    
+    runStrategySimulation();
+}
+
+function closeStrategyBacktestDetail() {
+    const gridView = document.getElementById('stratGridView');
+    const detailView = document.getElementById('stratDetailView');
+    if (gridView) gridView.classList.remove('hidden');
+    if (detailView) detailView.classList.add('hidden');
+    renderStrategyGrid();
+}
+
+function onSimAccountChange(val) {
+    const num = parseFloat(val);
+    if (!isNaN(num) && num > 0) {
+        simAccountSize = num;
+        runStrategySimulation();
+    }
+}
+
+function onSimRiskChange(val) {
+    const num = parseFloat(val);
+    if (!isNaN(num) && num > 0) {
+        simRiskPct = num;
+        runStrategySimulation();
+    }
+}
+
+function setSimPresetAccount(val) {
+    simAccountSize = val;
+    const input = document.getElementById('simAccountInput');
+    if (input) input.value = val;
+    
+    document.querySelectorAll('.sim-input-box:nth-child(1) .sim-chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(`$${val.toLocaleString()}`) || (val === 10 && btn.innerText.includes('$10')));
+    });
+    runStrategySimulation();
+}
+
+function setSimPresetRisk(val) {
+    simRiskPct = val;
+    const input = document.getElementById('simRiskInput');
+    if (input) input.value = val;
+    
+    document.querySelectorAll('.sim-input-box:nth-child(2) .sim-chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(`${val}%`));
+    });
+    runStrategySimulation();
+}
+
+function setSimMode(mode) {
+    simCompoundingMode = mode;
+    const mBtn = document.getElementById('simModeMonthlyBtn');
+    const cBtn = document.getElementById('simModeCompoundBtn');
+    if (mBtn) mBtn.classList.toggle('active', mode === 'monthly_reset');
+    if (cBtn) cBtn.classList.toggle('active', mode === 'compound');
+    runStrategySimulation();
+}
+
+function toggleStrategyInfo() {
+    isStrategyInfoOpen = !isStrategyInfoOpen;
+    const section = document.getElementById('stratRulesSection');
+    const btn = document.getElementById('btnToggleStratInfo');
+    if (section) {
+        section.classList.toggle('hidden', !isStrategyInfoOpen);
+        if (isStrategyInfoOpen) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+    if (btn) {
+        btn.innerHTML = isStrategyInfoOpen ? '<span>✕</span> Hide Strategy Rules' : '<span>📖</span> Read Strategy Rules & Architecture';
+    }
+}
+
+// --- 3. RUN QUANTITATIVE STRATEGY SIMULATION ---
+function runStrategySimulation() {
+    const data = window.STRATEGY_BACKTEST_DATA || {};
+    const s = data[currentSimKey] || {};
+    const months = s.months || [];
+    
+    const kpiContainer = document.getElementById('simKpiSummaryContainer');
+    const tableBody = document.getElementById('simMonthlyTableBody');
+    if (!kpiContainer || !tableBody) return;
+    
+    const accSize = Number(simAccountSize) || 1000;
+    const riskFraction = (Number(simRiskPct) || 1.0) / 100.0;
+    
+    let currentBalance = accSize;
+    let peakBalance = accSize;
+    let maxOverallDrawdown = 0;
+    let totalWins = 0;
+    let totalLosses = 0;
+    let totalBE = 0;
+    let totalTrades = 0;
+    let totalNetR = 0;
+    let totalNetProfit = 0;
+    
+    const rowsHtml = months.map(m => {
+        const monthStartBalance = (simCompoundingMode === 'monthly_reset') ? accSize : currentBalance;
+        let monthBal = monthStartBalance;
+        let monthPeak = monthStartBalance;
+        let monthMaxDD = 0;
+        
+        const rList = m.r_series || [];
+        rList.forEach(r => {
+            totalTrades++;
+            totalNetR += r;
+            if (r > 0.1) totalWins++;
+            else if (r >= -0.1) totalBE++;
+            else totalLosses++;
+            
+            const tradeRisk = monthBal * riskFraction;
+            monthBal += tradeRisk * r;
+            if (monthBal < 0) monthBal = 0;
+            
+            if (monthBal > monthPeak) monthPeak = monthBal;
+            const dd = monthPeak > 0 ? ((monthPeak - monthBal) / monthPeak) * 100 : 0;
+            if (dd > monthMaxDD) monthMaxDD = dd;
+        });
+        
+        const monthProfit = monthBal - monthStartBalance;
+        const monthGainPct = monthStartBalance > 0 ? (monthProfit / monthStartBalance) * 100 : 0;
+        
+        if (simCompoundingMode === 'compound') {
+            currentBalance = monthBal;
+            if (currentBalance > peakBalance) peakBalance = currentBalance;
+            const overallDD = peakBalance > 0 ? ((peakBalance - currentBalance) / peakBalance) * 100 : 0;
+            if (overallDD > maxOverallDrawdown) maxOverallDrawdown = overallDD;
+        } else {
+            totalNetProfit += monthProfit;
+            if (monthMaxDD > maxOverallDrawdown) maxOverallDrawdown = monthMaxDD;
+        }
+        
+        const profitClass = monthProfit >= 0 ? 'text-green' : 'text-orange';
+        const profitPrefix = monthProfit >= 0 ? '+$' : '-$';
+        const gainPrefix = monthGainPct >= 0 ? '+' : '';
+        const netRPrefix = m.net_r >= 0 ? '+' : '';
+        
+        return `
+            <tr>
+                <td><strong>${m.month}</strong></td>
+                <td><strong>${m.trades}</strong></td>
+                <td><span style="font-size: 0.78rem; color: var(--text-secondary);">${m.wins}W / ${m.be}BE / ${m.losses}L</span></td>
+                <td><strong class="text-green">${netRPrefix}${m.net_r} R</strong></td>
+                <td><strong>${m.wr}%</strong></td>
+                <td style="font-family: var(--font-mono);">$${monthStartBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td style="font-family: var(--font-mono); font-weight: 700;">$${monthBal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td style="font-family: var(--font-mono); font-weight: 800;" class="${profitClass}">${profitPrefix}${Math.abs(monthProfit).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td style="font-weight: 700;" class="${profitClass}">${gainPrefix}${monthGainPct.toFixed(1)}%</td>
+                <td style="color: var(--text-muted); font-weight: 600;">${monthMaxDD.toFixed(1)}%</td>
+                <td><span class="table-best-badge">+${m.best_r} R</span></td>
+            </tr>
+        `;
+    }).join('');
+    
+    tableBody.innerHTML = rowsHtml;
+    
+    // Overall totals
+    const finalBalance = (simCompoundingMode === 'compound') ? currentBalance : (accSize + totalNetProfit);
+    const overallProfit = finalBalance - accSize;
+    const overallReturnPct = accSize > 0 ? (overallProfit / accSize) * 100 : 0;
+    const profitClass = overallProfit >= 0 ? 'text-green' : 'text-orange';
+    const profitPrefix = overallProfit >= 0 ? '+$' : '-$';
+    const gainPrefix = overallReturnPct >= 0 ? '+' : '';
+    const winRate = totalTrades > 0 ? ((totalWins / totalTrades) * 100).toFixed(1) : 0;
+    
+    const pf = s.profit_factor || '3.42';
+    
+    kpiContainer.innerHTML = `
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Final Balance</span>
+            <span class="kpi-num ${profitClass}">$${finalBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+            <span class="kpi-foot">Start Capital: $${accSize.toLocaleString()}</span>
+        </div>
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Net Profit Extract</span>
+            <span class="kpi-num ${profitClass}">${profitPrefix}${Math.abs(overallProfit).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+            <span class="kpi-foot">${gainPrefix}${overallReturnPct.toLocaleString(undefined, {maximumFractionDigits: 1})}% ROI</span>
+        </div>
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Total Realized R</span>
+            <span class="kpi-num text-green">+${totalNetR.toFixed(1)} R</span>
+            <span class="kpi-foot">Across ${months.length} Months</span>
+        </div>
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Model Win Rate</span>
+            <span class="kpi-num" style="color: var(--accent);">${winRate}%</span>
+            <span class="kpi-foot">${totalTrades} Setups (${totalWins}W / ${totalBE}BE / ${totalLosses}L)</span>
+        </div>
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Profit Factor</span>
+            <span class="kpi-num text-green">${pf}</span>
+            <span class="kpi-foot">Payout Asymmetry</span>
+        </div>
+        <div class="strategy-kpi-card">
+            <span class="kpi-label">Worst Drawdown</span>
+            <span class="kpi-num text-orange">${maxOverallDrawdown.toFixed(1)}%</span>
+            <span class="kpi-foot">Capital Preserved</span>
         </div>
     `;
 }
@@ -1886,7 +2006,7 @@ function switchLitmusView(view) {
         const accordion = document.getElementById('navJournalAccordion');
         if (accordion) accordion.classList.add('expanded');
         if (strategyJournalView) strategyJournalView.classList.remove('hidden');
-        renderStrategyJournal();
+        renderStrategyGrid();
     } else if (view === 'trade_journal') {
         if (btnJournal) btnJournal.classList.add('active');
         if (subnavTrade) subnavTrade.classList.add('active');

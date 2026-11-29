@@ -727,9 +727,11 @@
                                     <path d="m14 9 3 3-3 3"></path>
                                 </svg>
                             </button>
-                            <h2 class="studio-main-title" style="font-size: 1.25rem;">
-                                <span>📈 Strategy Journal</span>
-                            </h2>
+                            <div>
+                                <h2 class="studio-main-title" style="font-size: 1.25rem;">
+                                    <span>📈 Strategy Journal</span>
+                                </h2>
+                            </div>
                         </div>
 
                         <!-- TOP JOURNAL NAVIGATION TABS -->
@@ -744,23 +746,21 @@
                     </div>
                 </div>
 
-                <!-- STRATEGY SELECTOR PILLS -->
-                <div class="strategy-selector-row">
-                    <button type="button" class="strategy-pill-btn active" id="stratPillPrincess" onclick="selectStrategyJournal('princess')">
-                        👑 Princess Strategy (Daily Close & FVG)
-                        <span class="strategy-badge-live">LIVE</span>
-                    </button>
-                    <button type="button" class="strategy-pill-btn" id="stratPillW1" onclick="selectStrategyJournal('w1_h4_15m')">
-                        🌊 W1 &rarr; H4 &rarr; 15M Structure
-                    </button>
-                    <button type="button" class="strategy-pill-btn" id="stratPillMn" onclick="selectStrategyJournal('mn_d1_4h')">
-                        🏔️ MN &rarr; D1 &rarr; 4H Macro Trend
-                    </button>
+                <!-- 1. ALL STRATEGIES GRID VIEW (MATCHES PICTURE 2) -->
+                <div id="stratGridView" class="strategy-grid-view">
+                    <div class="strat-grid-header">
+                        <h3 class="strat-grid-title">Select Strategy</h3>
+                        <p class="strat-grid-desc">Choose a strategy below to inspect verified backtests, simulate custom account sizes & risk percentages, and view the monthly audit log.</p>
+                    </div>
+
+                    <div class="strat-cards-selection-grid" id="stratCardsSelectionGrid">
+                        <!-- Populated dynamically via renderStrategyGrid() -->
+                    </div>
                 </div>
 
-                <!-- STRATEGY CONTENT CONTAINER -->
-                <div id="strategyContentContainer" class="strategy-content-wrap">
-                    <!-- Populated dynamically via renderStrategyJournal() in app.js -->
+                <!-- 2. STRATEGY BACKTEST & JOURNAL DETAIL VIEW -->
+                <div id="stratDetailView" class="strategy-detail-view hidden">
+                    <!-- Populated dynamically via openStrategyBacktestDetail(key) -->
                 </div>
             </div>
 
@@ -879,6 +879,7 @@
     </div>
 
     <script src="js/brokers_data.js?v=2.0"></script>
+    <script src="js/strategy_data.js?v=5.0"></script>
     <script src="js/app.js?v=5.0"></script>
 </body>
 </html>

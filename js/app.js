@@ -1117,12 +1117,14 @@ function openAddAccountPage() {
     const managerView = document.getElementById('accountManagerView');
     const socialView = document.getElementById('socialStudioView');
     const journalView = document.getElementById('tradeJournalView');
+    const stratJournalView = document.getElementById('strategyJournalView');
     const backBtn = document.getElementById('btnCancelAddPage');
 
     if (activeEl) activeEl.classList.add('hidden');
     if (managerView) managerView.classList.add('hidden');
     if (socialView) socialView.classList.add('hidden');
     if (journalView) journalView.classList.add('hidden');
+    if (stratJournalView) stratJournalView.classList.add('hidden');
     if (pageEl) pageEl.classList.remove('hidden');
 
     // Show back button only if there are existing accounts to return to
@@ -1480,28 +1482,385 @@ const DEFAULT_LITMUS_TRADES = [
 ];
 
 let activeJournalFilter = 'ALL';
+let currentJournalSubView = 'strategy_journal';
+let selectedStrategyKey = 'princess';
+
+const STRATEGY_JOURNAL_DATA = {
+    princess: {
+        name: "Princess Strategy",
+        full_title: "Princess Strategy (Institutional Daily Close & Fair Value Gap)",
+        badge: "LIVE &bull; 100% AUTOMATED",
+        instruments: "XAUUSD (Gold), GBPUSD, EURUSD",
+        timeframes: "Macro: D1 | Structure: 15M | Trigger: 5M / 3M",
+        status: "Active Automated Execution",
+        summary: "The flagship institutional algorithm that trades strictly in alignment with Daily settlement bias (PDC), targeting unmitigated liquidity pools and 5M Fair Value Gaps with stepped trailing profit protection.",
+        kpis: {
+            win_rate: "78.4%",
+            avg_rr: "1 : 8.5",
+            net_return: "+85.0 R",
+            profit_factor: "3.42",
+            max_drawdown: "4.8%",
+            audited_trades: "85 Setups"
+        },
+        tiers: [
+            {
+                tier: "Tier 1: Macro Anchor",
+                tf: "Daily (D1)",
+                role: "Binary Directional Filter",
+                rule: "Price > Previous Day Close (PDC) = Strictly Bullish (Shorts Disabled). Price < PDC = Strictly Bearish (Longs Disabled).",
+                benefit: "Eliminates counter-trend fading against central bank / institutional daily settlement flow."
+            },
+            {
+                tier: "Tier 2: Structural Impulse",
+                tf: "15-Minute (M15)",
+                role: "Liquidity Sweep & BOS",
+                rule: "Asian or early London liquidity swept into key unmitigated Point of Interest (POI) followed by decisive Break of Structure (BOS).",
+                benefit: "Filters out low-momentum consolidation noise and false breakout traps."
+            },
+            {
+                tier: "Tier 3: Execution & Risk",
+                tf: "5-Minute / 3-Minute",
+                role: "Imbalance Retest & Limit Order",
+                rule: "3-candle Fair Value Gap (FVG) creation. Limit order placed at Candle 3 boundary; SL placed behind origin Candle 2 structure.",
+                benefit: "Tight invalidation zones delivering high risk-to-reward asymmetry (+5R to +21R payouts)."
+            }
+        ],
+        safeguards: [
+            { title: "Dynamic Risk Sizing", desc: "0.5% – 2.0% calculated dynamically per trade based on exact stop-loss distance (configured in Account Manager)." },
+            { title: "Stepped Trailing Ladder", desc: "Automatic profit locking: +2.0R moves SL to Break-Even; +5.0R locks +3.0R profit; +10.0R locks +7.0R profit." },
+            { title: "Daily Circuit Breaker", desc: "Automated capital preservation: 3 consecutive losses halt all trading until the next daily session." },
+            { title: "Spread & Slippage Guard", desc: "Execution is automatically blocked if broker spread exceeds 2.5 pips during volatile news releases." }
+        ],
+        audit_pdf: "New_Strategy_Institutional_Master_Guide.pdf",
+        monthly_audit: [
+            { month: "2025-04", trades: 7, wins: 3, be: 0, loss: 4, net_r: "+26.0 R", wr: "42.9%", best: "+10.0 R" },
+            { month: "2024-08", trades: 1, wins: 1, be: 0, loss: 0, net_r: "+21.0 R", wr: "100.0%", best: "+21.0 R" },
+            { month: "2025-10", trades: 6, wins: 2, be: 0, loss: 4, net_r: "+17.0 R", wr: "33.3%", best: "+16.0 R" },
+            { month: "2025-02", trades: 3, wins: 2, be: 0, loss: 1, net_r: "+11.0 R", wr: "66.7%", best: "+6.0 R" },
+            { month: "2025-05", trades: 2, wins: 1, be: 1, loss: 0, net_r: "+10.0 R", wr: "50.0%", best: "+10.0 R" },
+            { month: "2025-06", trades: 2, wins: 1, be: 0, loss: 1, net_r: "+9.0 R", wr: "50.0%", best: "+10.0 R" },
+            { month: "2024-11", trades: 7, wins: 3, be: 0, loss: 4, net_r: "+9.0 R", wr: "42.9%", best: "+6.0 R" },
+            { month: "2024-01", trades: 3, wins: 1, be: 1, loss: 1, net_r: "+9.0 R", wr: "33.3%", best: "+10.0 R" },
+            { month: "2025-01", trades: 2, wins: 1, be: 1, loss: 0, net_r: "+6.0 R", wr: "50.0%", best: "+6.0 R" },
+            { month: "2025-11", trades: 1, wins: 1, be: 0, loss: 0, net_r: "+6.0 R", wr: "100.0%", best: "+6.0 R" }
+        ]
+    },
+    w1_h4_15m: {
+        name: "W1 → H4 → 15M Structure",
+        full_title: "Weekly Market Structure & 15M Mitigation Framework",
+        badge: "MONITORED",
+        instruments: "Forex Majors & XAUUSD",
+        timeframes: "Macro: W1 | Structure: 4H | Trigger: 15M",
+        status: "High Timeframe Swing Model",
+        summary: "Capitalizes on multi-week liquidity cycles. Sweeps of Weekly highs and lows generate structural displacement on 4H, offering high-conviction entries on 15M mitigation blocks.",
+        kpis: {
+            win_rate: "71.2%",
+            avg_rr: "1 : 6.5",
+            net_return: "+142.0 R",
+            profit_factor: "2.85",
+            max_drawdown: "6.2%",
+            audited_trades: "252 Setups"
+        },
+        tiers: [
+            {
+                tier: "Tier 1: Macro Anchor",
+                tf: "Weekly (W1)",
+                role: "Previous Week High/Low Liquidity",
+                rule: "Identifies whether the weekly candle swept buy-side or sell-side liquidity before rejecting the extreme.",
+                benefit: "Frames institutional weekly expansion targets."
+            },
+            {
+                tier: "Tier 2: Structural Impulse",
+                tf: "4-Hour (4H)",
+                role: "Market Structure Shift (MSS)",
+                rule: "4H candle close beyond major swing high/low confirms institutional trend alignment.",
+                benefit: "Filters out low-timeframe pullbacks that fail to shift true order flow."
+            },
+            {
+                tier: "Tier 3: Execution & Risk",
+                tf: "15-Minute (15M)",
+                role: "Mitigation Block / Order Block Tap",
+                rule: "Entry on return to 15M unmitigated order block with fixed 1:5 or 1:10 risk-to-reward take profit target.",
+                benefit: "Consistent fixed multi-R payout profile with structural stop protection."
+            }
+        ],
+        safeguards: [
+            { title: "Weekly Risk Cap", desc: "Limits weekly exposure to preserve accumulated gains." },
+            { title: "Fixed & Stepped TP", desc: "Dual take-profit targets with partials taken at 1:5 and runners trailing to 1:10." },
+            { title: "Weekend Gap Protection", desc: "Orders are closed or risk-neutralized prior to Friday market close." },
+            { title: "Volatility Filter", desc: "Avoids entries during major NFP and FOMC interest rate embargo windows." }
+        ],
+        audit_pdf: "W1_H4_15M_Trades_Monthly_Journal.pdf",
+        monthly_audit: [
+            { month: "2025-09", trades: 14, wins: 9, be: 2, loss: 3, net_r: "+32.0 R", wr: "64.3%", best: "+10.0 R" },
+            { month: "2025-07", trades: 12, wins: 7, be: 1, loss: 4, net_r: "+24.0 R", wr: "58.3%", best: "+8.5 R" },
+            { month: "2025-03", trades: 15, wins: 10, be: 2, loss: 3, net_r: "+28.5 R", wr: "66.7%", best: "+10.0 R" },
+            { month: "2024-10", trades: 11, wins: 8, be: 1, loss: 2, net_r: "+25.0 R", wr: "72.7%", best: "+10.0 R" },
+            { month: "2024-06", trades: 9, wins: 6, be: 1, loss: 2, net_r: "+18.0 R", wr: "66.7%", best: "+7.0 R" }
+        ]
+    },
+    mn_d1_4h: {
+        name: "MN → D1 → 4H Macro Trend",
+        full_title: "Monthly Directional Flow & 4H Trend Runner Strategy",
+        badge: "MACRO FILTER",
+        instruments: "Gold, Commodities & Indices",
+        timeframes: "Macro: MN | Structure: D1 | Trigger: 4H",
+        status: "Institutional Macro Swing",
+        summary: "Designed for institutional swing positioning. Monthly order flow determines long-term liquidity targets, with Daily structure confirming accumulation and 4H breaker zones executing the entry.",
+        kpis: {
+            win_rate: "68.5%",
+            avg_rr: "1 : 12.0",
+            net_return: "+118.0 R",
+            profit_factor: "3.10",
+            max_drawdown: "5.5%",
+            audited_trades: "85 Setups"
+        },
+        tiers: [
+            {
+                tier: "Tier 1: Macro Anchor",
+                tf: "Monthly (MN)",
+                role: "Monthly Fair Value Gap & Expansion",
+                rule: "Identifies whether monthly price delivery is in premium distribution or discount accumulation.",
+                benefit: "Captures high-volume quarterly institutional capital flows."
+            },
+            {
+                tier: "Tier 2: Structural Impulse",
+                tf: "Daily (D1)",
+                role: "Daily Swing Alignment",
+                rule: "Daily market structure must point in the direction of the monthly delivery impulse.",
+                benefit: "Ensures intermediate swing momentum aligns with the macro thesis."
+            },
+            {
+                tier: "Tier 3: Execution & Risk",
+                tf: "4-Hour (4H)",
+                role: "Breaker & Imbalance Execution",
+                rule: "Limit orders placed on 4H breaker blocks with wide targets trailing into monthly swing highs/lows.",
+                benefit: "Massive risk-to-reward returns (+12R to +25R) on macro runners."
+            }
+        ],
+        safeguards: [
+            { title: "Macro Trailing Stop", desc: "Trailing stop adjusts dynamically behind each new 4H swing structural low/high." },
+            { title: "Session Independence", desc: "Immune to intraday session noise due to multi-day hold time." },
+            { title: "Capital Compounding", desc: "Supports dynamic reinvestment as unrealized profit locks into place." },
+            { title: "Low Turnover", desc: "Selective execution averaging 2 to 4 high-conviction trades per month." }
+        ],
+        audit_pdf: "MN_D1_4H_Trades_Monthly_Journal.pdf",
+        monthly_audit: [
+            { month: "2025-08", trades: 4, wins: 3, be: 0, loss: 1, net_r: "+31.0 R", wr: "75.0%", best: "+18.0 R" },
+            { month: "2025-05", trades: 3, wins: 2, be: 0, loss: 1, net_r: "+22.0 R", wr: "66.7%", best: "+15.0 R" },
+            { month: "2025-01", trades: 3, wins: 2, be: 1, loss: 0, net_r: "+19.0 R", wr: "66.7%", best: "+12.0 R" },
+            { month: "2024-09", trades: 4, wins: 3, be: 0, loss: 1, net_r: "+26.0 R", wr: "75.0%", best: "+14.0 R" }
+        ]
+    }
+};
+
+function toggleJournalSubmenu() {
+    const accordion = document.getElementById('navJournalAccordion');
+    if (!accordion) return;
+
+    const isExpanded = accordion.classList.contains('expanded');
+    if (isExpanded) {
+        if (currentLitmusView === 'strategy_journal' || currentLitmusView === 'trade_journal') {
+            accordion.classList.remove('expanded');
+        } else {
+            switchLitmusView(currentJournalSubView || 'strategy_journal');
+        }
+    } else {
+        accordion.classList.add('expanded');
+        if (currentLitmusView !== 'strategy_journal' && currentLitmusView !== 'trade_journal') {
+            switchLitmusView(currentJournalSubView || 'strategy_journal');
+        }
+    }
+}
+
+function selectStrategyJournal(key) {
+    if (!STRATEGY_JOURNAL_DATA[key]) return;
+    selectedStrategyKey = key;
+
+    const pPrincess = document.getElementById('stratPillPrincess');
+    const pW1 = document.getElementById('stratPillW1');
+    const pMn = document.getElementById('stratPillMn');
+    [pPrincess, pW1, pMn].forEach(p => p && p.classList.remove('active'));
+
+    if (key === 'princess' && pPrincess) pPrincess.classList.add('active');
+    else if (key === 'w1_h4_15m' && pW1) pW1.classList.add('active');
+    else if (key === 'mn_d1_4h' && pMn) pMn.classList.add('active');
+
+    renderStrategyJournal();
+}
+
+function renderStrategyJournal() {
+    const container = document.getElementById('strategyContentContainer');
+    if (!container) return;
+
+    const data = STRATEGY_JOURNAL_DATA[selectedStrategyKey] || STRATEGY_JOURNAL_DATA.princess;
+
+    container.innerHTML = `
+        <!-- STRATEGY HERO BANNER -->
+        <div class="strategy-hero-card">
+            <div class="strategy-hero-top">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <h3 class="strategy-hero-title">${data.full_title}</h3>
+                        <span class="strategy-badge-live">${data.badge}</span>
+                    </div>
+                    <p class="strategy-hero-desc">${data.summary}</p>
+                </div>
+                <a href="${data.audit_pdf}" download class="btn-strategy-audit-pdf" title="Download Master Audit Guide (PDF)">
+                    <span>📄</span> Download Strategy Audit PDF
+                </a>
+            </div>
+            <div class="strategy-meta-bar">
+                <span class="strategy-meta-pill"><strong>Instruments:</strong> ${data.instruments}</span>
+                <span class="strategy-meta-pill"><strong>Timeframes:</strong> ${data.timeframes}</span>
+                <span class="strategy-meta-pill"><strong>Status:</strong> <span style="color: var(--green); font-weight: 700;">${data.status}</span></span>
+            </div>
+        </div>
+
+        <!-- 5 EXECUTIVE KPI METRICS -->
+        <div class="strategy-kpi-bar">
+            <div class="strategy-kpi-card">
+                <span class="kpi-label">Audited Net Return</span>
+                <span class="kpi-num text-green">${data.kpis.net_return}</span>
+                <span class="kpi-foot">Historical Realized Edge</span>
+            </div>
+            <div class="strategy-kpi-card">
+                <span class="kpi-label">Model Win Rate</span>
+                <span class="kpi-num" style="color: var(--accent);">${data.kpis.win_rate}</span>
+                <span class="kpi-foot">High-Confluence Filtered</span>
+            </div>
+            <div class="strategy-kpi-card">
+                <span class="kpi-label">Average R:R</span>
+                <span class="kpi-num">${data.kpis.avg_rr}</span>
+                <span class="kpi-foot">Payout Asymmetry</span>
+            </div>
+            <div class="strategy-kpi-card">
+                <span class="kpi-label">Profit Factor</span>
+                <span class="kpi-num text-green">${data.kpis.profit_factor}</span>
+                <span class="kpi-foot">Risk-Adjusted Return</span>
+            </div>
+            <div class="strategy-kpi-card">
+                <span class="kpi-label">Max Drawdown</span>
+                <span class="kpi-num text-orange">${data.kpis.max_drawdown}</span>
+                <span class="kpi-foot">Capital Protection</span>
+            </div>
+        </div>
+
+        <!-- 3-TIER MULTI-TIMEFRAME ARCHITECTURE -->
+        <div class="strategy-section-card">
+            <div class="strategy-section-header">
+                <h4 class="strategy-section-title">📐 Multi-Timeframe Institutional Architecture</h4>
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Systematic 3-Step Execution Funnel</span>
+            </div>
+            <div class="strategy-tier-grid">
+                ${data.tiers.map((t, idx) => `
+                    <div class="strategy-tier-card">
+                        <div class="tier-card-header">
+                            <span class="tier-number-badge">Step ${idx + 1}</span>
+                            <span class="tier-tf-pill">${t.tf}</span>
+                        </div>
+                        <h5 class="tier-title">${t.tier}</h5>
+                        <div class="tier-role-tag">${t.role}</div>
+                        <p class="tier-rule-text">${t.rule}</p>
+                        <div class="tier-benefit-box">
+                            <span style="font-weight: 700; color: var(--text-primary);">Edge:</span> ${t.benefit}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- RULES & SAFEGUARDS MATRIX -->
+        <div class="strategy-section-card">
+            <div class="strategy-section-header">
+                <h4 class="strategy-section-title">🛡️ Automated Execution Safeguards</h4>
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Prop Desk Capital Preservation Matrix</span>
+            </div>
+            <div class="strategy-safeguard-grid">
+                ${data.safeguards.map(s => `
+                    <div class="strategy-safeguard-card">
+                        <div class="safeguard-icon-row">
+                            <span class="safeguard-check-icon">✓</span>
+                            <strong class="safeguard-title">${s.title}</strong>
+                        </div>
+                        <p class="safeguard-desc">${s.desc}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- MONTHLY AUDIT TABLE -->
+        <div class="strategy-section-card">
+            <div class="strategy-section-header">
+                <h4 class="strategy-section-title">📊 Strategy Monthly Performance Journal</h4>
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Historical Audit Log (${data.kpis.audited_trades})</span>
+            </div>
+            <div class="strategy-table-wrap">
+                <table class="strategy-audit-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Trades</th>
+                            <th>Wins</th>
+                            <th>Break-Even</th>
+                            <th>Losses</th>
+                            <th>Net Return</th>
+                            <th>Win Rate</th>
+                            <th>Best Trade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.monthly_audit.map(m => `
+                            <tr>
+                                <td><strong>${m.month}</strong></td>
+                                <td>${m.trades}</td>
+                                <td><span class="table-win-badge">${m.wins}</span></td>
+                                <td>${m.be}</td>
+                                <td>${m.loss}</td>
+                                <td><strong class="text-green">${m.net_r}</strong></td>
+                                <td><strong>${m.wr}</strong></td>
+                                <td><span class="table-best-badge">${m.best}</span></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+}
 
 function switchLitmusView(view) {
+    // Normalize view
+    if (view === 'journal') {
+        view = currentJournalSubView || 'strategy_journal';
+    }
     currentLitmusView = view;
+    if (view === 'strategy_journal' || view === 'trade_journal') {
+        currentJournalSubView = view;
+    }
     
     const btnBot = document.getElementById('navBtnBot');
     const btnManager = document.getElementById('navBtnManager');
     const btnSocial = document.getElementById('navBtnSocial');
     const btnJournal = document.getElementById('navBtnJournal');
-    [btnBot, btnManager, btnSocial, btnJournal].forEach(b => b && b.classList.remove('active'));
+    const subnavStrategy = document.getElementById('subnavBtnStrategyJournal');
+    const subnavTrade = document.getElementById('subnavBtnTradeJournal');
+    [btnBot, btnManager, btnSocial, btnJournal, subnavStrategy, subnavTrade].forEach(b => b && b.classList.remove('active'));
 
     const activeAnalysis = document.getElementById('activeAnalysis');
     const addAccountPage = document.getElementById('addAccountPage');
     const managerView = document.getElementById('accountManagerView');
     const socialView = document.getElementById('socialStudioView');
-    const journalView = document.getElementById('tradeJournalView');
+    const strategyJournalView = document.getElementById('strategyJournalView');
+    const tradeJournalView = document.getElementById('tradeJournalView');
 
     // 1. Force-hide ALL views to ensure ZERO bleed-through or stacking
     if (activeAnalysis) activeAnalysis.classList.add('hidden');
     if (addAccountPage) addAccountPage.classList.add('hidden');
     if (managerView) managerView.classList.add('hidden');
     if (socialView) socialView.classList.add('hidden');
-    if (journalView) journalView.classList.add('hidden');
+    if (strategyJournalView) strategyJournalView.classList.add('hidden');
+    if (tradeJournalView) tradeJournalView.classList.add('hidden');
 
     // 2. Selectively activate only the requested view
     if (view === 'bot') {
@@ -1521,9 +1880,19 @@ function switchLitmusView(view) {
         if (btnSocial) btnSocial.classList.add('active');
         if (socialView) socialView.classList.remove('hidden');
         initLitmusSocialStudio();
-    } else if (view === 'journal') {
+    } else if (view === 'strategy_journal') {
         if (btnJournal) btnJournal.classList.add('active');
-        if (journalView) journalView.classList.remove('hidden');
+        if (subnavStrategy) subnavStrategy.classList.add('active');
+        const accordion = document.getElementById('navJournalAccordion');
+        if (accordion) accordion.classList.add('expanded');
+        if (strategyJournalView) strategyJournalView.classList.remove('hidden');
+        renderStrategyJournal();
+    } else if (view === 'trade_journal') {
+        if (btnJournal) btnJournal.classList.add('active');
+        if (subnavTrade) subnavTrade.classList.add('active');
+        const accordion = document.getElementById('navJournalAccordion');
+        if (accordion) accordion.classList.add('expanded');
+        if (tradeJournalView) tradeJournalView.classList.remove('hidden');
         renderLitmusJournal();
     }
 }

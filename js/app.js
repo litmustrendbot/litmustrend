@@ -1540,7 +1540,7 @@ const DEFAULT_LITMUS_TRADES = [
     "efficiency_score": "99.2%",
     "snapshot_before": "snapshots/XAUUSD_Trade_Before_TV.png",
     "snapshot_after": "snapshots/XAUUSD_Trade_After_TV.png",
-    "tv_screenshot_full": "snapshots/XAUUSD_TradingView_Trade_HowItWent.png",
+    "tv_screenshot_full": "snapshots/XAUUSD_TradingView_Official_Snapshot.png",
     "setup_title": "15M Origin Demand Mitigation & Confluence",
     "setup_context": "Decisive bullish break of structure. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 3,650.77.",
     "in_trade_story": "Limit filled cleanly at 3,650.77. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 3,693.35 target for a clean +12.0R return.",
@@ -1572,7 +1572,7 @@ const DEFAULT_LITMUS_TRADES = [
     "efficiency_score": "98.7%",
     "snapshot_before": "snapshots/GBPUSD_Trade_Before_TV.png",
     "snapshot_after": "snapshots/GBPUSD_Trade_After_TV.png",
-    "tv_screenshot_full": "snapshots/GBPUSD_TradingView_Trade_HowItWent.png",
+    "tv_screenshot_full": "snapshots/GBPUSD_TradingView_Official_Snapshot.png",
     "setup_title": "London Open Liquidity Sweep into 4H Discount Order Block",
     "setup_context": "4H Bullish Market Structure with equal lows swept before London session open.",
     "in_trade_story": "Tapped 4H discount order block at 1.28450. Trailed cleanly into full 1:15 target at 1.30500.",
@@ -1581,6 +1581,36 @@ const DEFAULT_LITMUS_TRADES = [
       { "rule": "4H Bullish Structure Confirmed", "passed": true },
       { "rule": "Equal Lows Liquidity Swept", "passed": true },
       { "rule": "Dynamic 10.0% Risk Sized Automatically", "passed": true },
+      { "rule": "Break-Even Protected at +2.0R", "passed": true }
+    ]
+  },
+  {
+    "id": "TRD-81816344-03",
+    "symbol": "EURUSDm",
+    "display_symbol": "EURUSD (Euro)",
+    "type": "BUY",
+    "lots": 0.05,
+    "entry": 1.08720,
+    "sl": 1.08650,
+    "tp": 1.08950,
+    "exit": 1.08950,
+    "final_r": "+12.0R",
+    "pnl": 120.0,
+    "status": "WIN",
+    "trade_grade": "A+",
+    "setup_category": "Session Low Liquidity Sweep",
+    "session": "London / NY Overlap",
+    "efficiency_score": "99.4%",
+    "snapshot_before": "snapshots/EURUSD_TradingView_Official_Snapshot.png",
+    "snapshot_after": "snapshots/EURUSD_TradingView_Official_Snapshot.png",
+    "tv_screenshot_full": "snapshots/EURUSD_TradingView_Official_Snapshot.png",
+    "setup_title": "15M Liquidity Sweep into Demand Reversal",
+    "setup_context": "Clean liquidity sweep below 1.08700 into unmitigated 15M demand with immediate strong impulse expansion.",
+    "in_trade_story": "Limit filled cleanly at 1.08720. Stop loss placed at 1.08650. Price expanded swiftly into 1.08950 target.",
+    "psychology": { "mindset_entry": "Calm, Patient & Disciplined", "tilt_level": "0% (Zero FOMO)" },
+    "checklist": [
+      { "rule": "HTF Trend / PWC Bias Bullish", "passed": true },
+      { "rule": "Session Low Liquidity Swept", "passed": true },
       { "rule": "Break-Even Protected at +2.0R", "passed": true }
     ]
   }
@@ -2216,8 +2246,8 @@ function renderTodaysTrades() {
     const stopHeight = stopBottom - entryTop;
 
     // Determine active screenshot based on view mode
-    let activeScreenshotSrc = t.tv_screenshot_full || 'snapshots/XAUUSD_TradingView_Trade_HowItWent.png';
-    let screenshotLabel = 'TradingView Trade Execution • How It Went';
+    let activeScreenshotSrc = t.tv_screenshot_full || 'snapshots/XAUUSD_TradingView_Official_Snapshot.png';
+    let screenshotLabel = 'TradingView Official Snapshot • How It Went';
     if (todaysTradeViewMode === 'before') {
         activeScreenshotSrc = t.snapshot_before || 'snapshots/XAUUSD_Trade_Before_TV.png';
         screenshotLabel = 'TradingView Setup • Before Entry (Limit Fill Analysis)';
@@ -2246,7 +2276,7 @@ function renderTodaysTrades() {
     const viewControlsHtml = `
         <div class="tv-view-controls">
             <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'how_it_went' ? 'active' : ''}" onclick="setTodayTradeViewMode('how_it_went')">
-                <span>📸 TradingView Screenshot (How It Went)</span>
+                <span>📸 TradingView Downloaded Snapshot</span>
             </button>
             <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'before' ? 'active' : ''}" onclick="setTodayTradeViewMode('before')">
                 <span>🔍 Before Setup</span>
@@ -2255,10 +2285,13 @@ function renderTodaysTrades() {
                 <span>🎯 After Outcome</span>
             </button>
             <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'live' ? 'active' : ''}" onclick="setTodayTradeViewMode('live')">
-                <span>📈 Live Chart</span>
+                <span>📈 Live Widget</span>
             </button>
-            <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-view-btn" style="margin-left: auto;">
-                <span>↗ Open on TradingView.com</span>
+            <a href="${activeScreenshotSrc}" download="${cleanSym}_TradingView_Snapshot.png" class="tv-view-btn" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: rgba(16, 185, 129, 0.4); margin-left: auto;" title="Download authentic TradingView snapshot PNG">
+                <span>⬇ Download Snapshot</span>
+            </a>
+            <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-view-btn">
+                <span>↗ Open on TradingView</span>
             </a>
         </div>
     `;

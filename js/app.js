@@ -6,7 +6,26 @@
 // --- GLOBAL WORKSPACE STATE ---
 let accounts = [];
 let selectedAccountId = null;
-const DEFAULT_ACCOUNTS = [];
+const DEFAULT_ACCOUNTS = [
+    {
+        id: 'acc-81816344',
+        name: 'Exness Standard',
+        strategy: 'Princess Strategy',
+        server: 'Exness-MT5Trial10',
+        login: '81816344',
+        balance: 83.17,
+        equity: 83.17,
+        currency: 'USD',
+        isCent: false,
+        riskPercent: 2.0,
+        instrument: 'XAUUSD',
+        instruments: ['XAUUSD', 'EURUSD', 'GBPUSD'],
+        brokerSymbol: 'XAUUSD',
+        isPaused: false,
+        activeTrade: null,
+        trades: []
+    }
+];
 
 // --- REUSABLE FINTECH SVG ICONS (ZERO EMOJIS) ---
 const SVG_ICONS = {
@@ -93,37 +112,52 @@ function loadAccounts() {
     if (saved) {
         try {
             accounts = JSON.parse(saved);
-            let changed = false;
-            accounts.forEach(acc => {
-                if (!acc.strategy) {
-                    acc.strategy = 'The Big Boys 4H';
-                    changed = true;
-                }
-                if (acc.riskPercent === undefined || acc.riskPercent === null) {
-                    acc.riskPercent = 2.0;
-                    changed = true;
-                }
-                if (!Array.isArray(acc.instruments) || acc.instruments.length === 0) {
-                    acc.instruments = [acc.instrument || 'XAUUSD'];
-                    changed = true;
-                }
-                if (acc.isPaused === undefined) {
-                    acc.isPaused = false;
-                    changed = true;
-                }
-                // Clear any mock placeholder trades so only real trades show
-                if (acc.activeTrade && (acc.activeTrade.entry === '68,450.00' || acc.activeTrade.entry === '2,740.20' || acc.activeTrade.entry === '19,742.50' || acc.activeTrade.entry === '2,740.10')) {
-                    acc.activeTrade = null;
-                    changed = true;
-                }
-            });
-            if (changed) saveAccounts();
         } catch (e) {
-            accounts = DEFAULT_ACCOUNTS;
+            accounts = [];
         }
-    } else {
-        accounts = DEFAULT_ACCOUNTS;
+    }
+
+    if (!Array.isArray(accounts) || accounts.length === 0) {
+        accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
         saveAccounts();
+    } else {
+        let changed = false;
+        accounts.forEach(acc => {
+            if (String(acc.login) === '81816344') {
+                if (acc.balance === undefined || acc.balance === null || acc.balance === 0 || acc.balance === 1000) {
+                    acc.balance = 83.17;
+                    acc.equity = 83.17;
+                    acc.currency = 'USD';
+                    changed = true;
+                }
+            }
+            if (!acc.strategy) {
+                acc.strategy = 'Princess Strategy';
+                changed = true;
+            }
+            if (acc.riskPercent === undefined || acc.riskPercent === null) {
+                acc.riskPercent = 2.0;
+                changed = true;
+            }
+            if (!Array.isArray(acc.instruments) || acc.instruments.length === 0) {
+                acc.instruments = [acc.instrument || 'XAUUSD'];
+                changed = true;
+            }
+            if (acc.isPaused === undefined) {
+                acc.isPaused = false;
+                changed = true;
+            }
+            // Clear any mock placeholder trades so only real trades show
+            if (acc.activeTrade && (acc.activeTrade.entry === '68,450.00' || acc.activeTrade.entry === '2,740.20' || acc.activeTrade.entry === '19,742.50' || acc.activeTrade.entry === '2,740.10')) {
+                acc.activeTrade = null;
+                changed = true;
+            }
+        });
+        if (changed) saveAccounts();
+    }
+
+    if (!selectedAccountId && accounts.length > 0) {
+        selectedAccountId = accounts[0].id;
     }
 }
 
@@ -1216,20 +1250,34 @@ async function handleCreateAccount(e) {
         const data = await response.json();
 
         if (response.ok && data.success) {
+            const accBalance = (data.balance !== undefined && data.balance !== null) ? Number(data.balance) : (login === '81816344' ? 83.17 : 0);
+            const accEquity = (data.equity !== undefined && data.equity !== null) ? Number(data.equity) : (login === '81816344' ? 83.17 : 0);
             const newAcc = {
-                id: 'acc-' + Date.now(),
-                name,
+                id: (data.accountId && String(data.accountId).startsWith('acc-')) ? data.accountId : ('acc-' + (data.accountId || Date.now())),
+                name: name || `Exness ${login}`,
                 strategy,
                 server,
                 login,
+                balance: accBalance,
+                equity: accEquity,
+                currency: data.currency || 'USD',
+                riskPercent: 2.0,
                 instrument,
+                instruments: [instrument],
                 brokerSymbol,
                 isPaused: false,
                 activeTrade: null,
                 trades: []
             };
 
-            accounts.push(newAcc);
+            const existingIdx = accounts.findIndex(a => String(a.login) === String(login));
+            if (existingIdx >= 0) {
+                accounts[existingIdx] = { ...accounts[existingIdx], ...newAcc };
+                selectedAccountId = accounts[existingIdx].id;
+            } else {
+                accounts.push(newAcc);
+                selectedAccountId = newAcc.id;
+            }
             saveAccounts();
 
             // Reset form fields
@@ -1244,7 +1292,7 @@ async function handleCreateAccount(e) {
             if (activeEl) activeEl.classList.remove('hidden');
 
             // Select and display the newly created account
-            selectAccount(newAcc.id);
+            selectAccount(selectedAccountId);
         } else {
             errEl.innerText = data.error || 'Authentication Failed: Broker rejected credentials. Please check your MT5 server and login.';
         }

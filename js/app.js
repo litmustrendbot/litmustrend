@@ -2374,24 +2374,18 @@ function showLitmusToast(msg) {
 }
 
 function renderAccountManager() {
-    const grid = document.getElementById('managerAccountsGrid');
-    const configContainer = document.getElementById('managerConfigContainer');
-    if (!grid || !configContainer) return;
+    const container = document.getElementById('managerContentWrap') || document.getElementById('managerAccountsGrid') || document.getElementById('accountManagerView');
+    if (!container) return;
 
     if (accounts.length === 0) {
-        grid.innerHTML = `
-            <div class="manager-empty-state" style="grid-column: 1 / -1;">
-                <span style="font-size: 2.2rem;">💼</span>
-                <strong style="color: var(--text-primary); font-size: 1.1rem;">No Trading Accounts Connected</strong>
-                <p style="color: var(--text-muted); font-size: 0.85rem; max-width: 420px; margin: 0 auto;">
-                    Connect an MT5 broker account to manage risk sizing, multi-instrument monitoring (up to 3 pairs), and execution controls.
-                </p>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openAddAccountPage()" style="margin-top: 6px;">
+        container.innerHTML = `
+            <div style="padding: 48px 24px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; max-width: 600px; margin: 30px auto;">
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;">No trading accounts connected.</p>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openAddAccountPage()" style="padding: 8px 20px; font-weight: 700;">
                     + Connect MT5 Account
                 </button>
             </div>
         `;
-        configContainer.innerHTML = '';
         return;
     }
 
@@ -2399,42 +2393,119 @@ function renderAccountManager() {
         managerSelectedAccountId = selectedAccountId || accounts[0].id;
     }
 
-    // Render Accounts Cards Grid
-    grid.innerHTML = accounts.map(acc => {
-        const isSelected = acc.id === managerSelectedAccountId;
-        const isCent = acc.isCent || acc.currency === 'USC' || /cent/i.test(acc.server || '') || /cent/i.test(acc.name || '');
-        const eqDisplay = (acc.equity !== undefined && acc.equity !== null)
-            ? (isCent ? `${Number(acc.equity).toLocaleString()} USC ($${(Number(acc.equity) / 100).toFixed(2)})` : `$${Number(acc.equity).toFixed(2)}`)
-            : 'Connecting...';
-        const riskVal = acc.riskPercent !== undefined ? acc.riskPercent : 2.0;
-        const activePairs = (Array.isArray(acc.instruments) && acc.instruments.length > 0) ? acc.instruments : [acc.instrument || 'XAUUSD'];
-        const isPaused = Boolean(acc.isPaused);
+    const acc = accounts.find(a => a.id === managerSelectedAccountId) || accounts[0];
+    const isCent = acc.isCent || acc.currency === 'USC' || /cent/i.test(acc.server || '') || /cent/i.test(acc.name || '');
+    const eqDisplay = (acc.equity !== undefined && acc.equity !== null)
+        ? (isCent ? `${Number(acc.equity).toLocaleString()} USC ($${(Number(acc.equity) / 100).toFixed(2)})` : `$${Number(acc.equity).toFixed(2)}`)
+        : 'Connecting...';
+    const riskVal = acc.riskPercent !== undefined ? Number(acc.riskPercent) : 2.0;
+    const activePairs = (Array.isArray(acc.instruments) && acc.instruments.length > 0) ? [...acc.instruments] : [acc.instrument || 'XAUUSD'];
+    const isPaused = Boolean(acc.isPaused);
 
-        return `
-            <div class="manager-account-card ${isSelected ? 'selected' : ''}" onclick="selectManagerAccount('${acc.id}')">
-                <div class="manager-card-top">
-                    <div class="manager-card-identity">
-                        <span class="manager-pulse-dot ${isPaused ? 'paused' : 'active'}" style="width: 8px; height: 8px;"></span>
-                        <span class="manager-card-name">${escapeHtml(acc.name)}</span>
+    const popularInstruments = ['XAUUSD', 'EURUSD', 'GBPUSD', 'NAS100', 'US30', 'BTCUSD'];
+    activePairs.forEach(p => {
+        if (!popularInstruments.includes(p)) popularInstruments.push(p);
+    });
+
+    const accountTabsHtml = accounts.length > 1 ? `
+        <div class="manager-tabs-bar">
+            ${accounts.map(a => `
+                <button type="button" class="manager-tab-btn ${a.id === managerSelectedAccountId ? 'active' : ''}" onclick="selectManagerAccount('${a.id}')">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${a.isPaused ? '#f59e0b' : '#10b981'};"></span>
+                    <span>${escapeHtml(a.name)}</span>
+                    <span style="color: var(--text-muted); font-size: 0.78rem;">($${a.equity ? Number(a.equity).toFixed(0) : '0'})</span>
+                </button>
+            `).join('')}
+        </div>
+    ` : '';
+
+    container.innerHTML = `
+        <div class="manager-simple-container">
+            ${accountTabsHtml}
+
+            <div class="manager-single-card">
+                <!-- ACCOUNT HEADER: IDENTITY & ACTIONS -->
+                <div class="manager-account-header-row">
+                    <div class="manager-account-title-group">
+                        <div class="manager-account-main-name">
+                            <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: ${isPaused ? '#f59e0b' : '#10b981'};"></span>
+                            <span>${escapeHtml(acc.name)}</span>
+                            <span style="color: #10b981; font-weight: 800; font-size: 1.15rem; margin-left: 6px;">${eqDisplay}</span>
+                        </div>
+                        <div class="manager-account-meta">
+                            <span>${escapeHtml(acc.server || 'MT5')}</span>
+                            <span>•</span>
+                            <span>Login: ${escapeHtml(String(acc.login || ''))}</span>
+                            <span>•</span>
+                            <span>${escapeHtml(acc.strategy || 'Princess Strategy')}</span>
+                        </div>
                     </div>
-                    <span class="manager-status-pill ${isPaused ? 'paused' : 'active'}">
-                        ${isPaused ? '⏸️ Paused' : '🟢 Active'}
-                    </span>
+
+                    <div class="manager-account-actions-group">
+                        <button type="button" class="manager-toggle-pause-btn ${isPaused ? 'paused' : 'active'}" onclick="toggleManagerAccountPause()" title="Click to pause or resume trading">
+                            <span>${isPaused ? '⏸️ Paused' : '🟢 Active'}</span>
+                        </button>
+                        <button type="button" class="manager-delete-btn" onclick="deleteManagerAccount()" title="Delete this account">
+                            🗑️ Delete
+                        </button>
+                    </div>
                 </div>
-                <div class="manager-card-equity-row">
-                    <span class="manager-card-equity">${eqDisplay}</span>
-                    <span class="manager-card-server">${escapeHtml(acc.server || 'MT5')}</span>
+
+                <!-- SECTION 1: RISK PER TRADE -->
+                <div class="manager-clean-section">
+                    <div class="manager-clean-label-row">
+                        <span class="manager-clean-label">Risk Per Trade</span>
+                        <span class="manager-clean-hint">Selected: <strong style="color: #10b981;">${riskVal}%</strong></span>
+                    </div>
+                    <div class="manager-risk-pills-row">
+                        ${[0.5, 1.0, 2.0, 3.0].map(pct => `
+                            <button type="button" class="manager-risk-pill ${riskVal === pct ? 'active' : ''}" onclick="setManagerRiskPreset(${pct})">
+                                ${pct}%
+                            </button>
+                        `).join('')}
+                        <div class="manager-custom-risk-input-wrap">
+                            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Custom:</span>
+                            <input type="number" class="manager-custom-risk-input" min="0.1" max="10.0" step="0.1" value="${riskVal}" onchange="setManagerRiskPreset(parseFloat(this.value)||2.0)" onkeydown="if(event.key==='Enter'){event.preventDefault();setManagerRiskPreset(parseFloat(this.value)||2.0);}">
+                            <span style="font-weight: 700; color: var(--text-secondary); font-size: 0.82rem;">%</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="manager-card-badges">
-                    <span class="manager-mini-pill risk-pill">${riskVal}% Risk</span>
-                    <span class="manager-mini-pill">${activePairs.length}/3 Pairs: ${escapeHtml(activePairs.join(', '))}</span>
-                    ${isCent ? '<span class="manager-mini-pill" style="color: #10b981;">CENT</span>' : ''}
+
+                <!-- SECTION 2: MONITORED INSTRUMENTS -->
+                <div class="manager-clean-section">
+                    <div class="manager-clean-label-row">
+                        <span class="manager-clean-label">Monitored Instruments</span>
+                        <span class="manager-clean-hint"><strong style="color: #10b981;">${activePairs.length} of 3</strong> Active</span>
+                    </div>
+                    <div class="manager-inst-pills-row">
+                        ${popularInstruments.map(sym => {
+                            const isSelected = activePairs.includes(sym);
+                            const isMax = activePairs.length >= 3 && !isSelected;
+                            return `
+                                <button type="button" class="manager-inst-pill ${isSelected ? 'active' : ''} ${isMax ? 'disabled' : ''}" onclick="toggleManagerQuickInstrument('${sym}')" title="${isSelected ? 'Click to remove' : (isMax ? 'Maximum 3 pairs selected' : 'Click to add')}">
+                                    <span>${isSelected ? '✓' : '+'}</span>
+                                    <span>${sym}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                        
+                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                            <input type="text" id="managerCustomSymbolInput" placeholder="+ Symbol" style="width: 84px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface-secondary); color: var(--text-primary); font-size: 0.82rem; font-weight: 700; text-transform: uppercase;" onkeydown="if(event.key==='Enter'){event.preventDefault();addManagerCustomSymbol();}">
+                            <button type="button" onclick="addManagerCustomSymbol()" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface-secondary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 700; cursor: pointer;">Add</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FOOTER / SAVE BAR -->
+                <div class="manager-footer-row">
+                    <span id="managerSaveNotice" style="font-size: 0.85rem; color: var(--text-muted);">Changes apply automatically</span>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveManagerAccountSettings()" style="padding: 8px 22px; font-weight: 700;">
+                        Save Settings
+                    </button>
                 </div>
             </div>
-        `;
-    }).join('');
-
-    renderSelectedAccountConfig();
+        </div>
+    `;
 }
 
 function selectManagerAccount(accId) {
@@ -2442,208 +2513,14 @@ function selectManagerAccount(accId) {
     renderAccountManager();
 }
 
-function renderSelectedAccountConfig() {
-    const container = document.getElementById('managerConfigContainer');
-    if (!container) return;
-
-    const acc = accounts.find(a => a.id === managerSelectedAccountId);
-    if (!acc) {
-        container.innerHTML = '';
-        return;
-    }
-
-    const isCent = acc.isCent || acc.currency === 'USC' || /cent/i.test(acc.server || '') || /cent/i.test(acc.name || '');
-    const eqVal = (acc.equity !== undefined && acc.equity !== null) ? Number(acc.equity) : 1000.00;
-    const eqDisplay = (acc.equity !== undefined && acc.equity !== null)
-        ? (isCent ? `${Number(acc.equity).toLocaleString()} USC ($${(Number(acc.equity) / 100).toFixed(2)})` : `$${Number(acc.equity).toFixed(2)}`)
-        : 'Connecting...';
-
-    const riskVal = acc.riskPercent !== undefined ? Number(acc.riskPercent) : 2.0;
-    const activePairs = (Array.isArray(acc.instruments) && acc.instruments.length > 0) ? [...acc.instruments] : [acc.instrument || 'XAUUSD'];
-    const isPaused = Boolean(acc.isPaused);
-
-    // Calculate cash risk
-    let cashRiskText = '';
-    if (isCent) {
-        const uscRisk = (eqVal * (riskVal / 100)).toFixed(0);
-        const usdRisk = (Number(uscRisk) / 100).toFixed(2);
-        cashRiskText = `${Number(uscRisk).toLocaleString()} USC ($${usdRisk} USD)`;
-    } else {
-        const usdRisk = (eqVal * (riskVal / 100)).toFixed(2);
-        cashRiskText = `$${Number(usdRisk).toLocaleString()} USD`;
-    }
-
-    const popularInstruments = [
-        { sym: 'XAUUSD', label: 'Gold' },
-        { sym: 'EURUSD', label: 'EUR/USD' },
-        { sym: 'GBPUSD', label: 'GBP/USD' },
-        { sym: 'USDJPY', label: 'USD/JPY' },
-        { sym: 'US30',   label: 'US30' },
-        { sym: 'NAS100', label: 'NAS100' },
-        { sym: 'BTCUSD', label: 'Bitcoin' },
-        { sym: 'USOIL',  label: 'Oil' }
-    ];
-
-    container.innerHTML = `
-        <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 16px;">
-            
-            <div class="manager-config-grid">
-
-                <!-- 1. RISK PER TRADE -->
-                <div class="manager-card">
-                    <div class="manager-card-title-row">
-                        <div class="manager-card-title">Risk Per Trade</div>
-                        <span class="manager-status-pill active">${riskVal}%</span>
-                    </div>
-
-                    <!-- Presets -->
-                    <div class="manager-preset-group">
-                        <button type="button" class="manager-preset-btn ${riskVal === 0.5 ? 'active' : ''}" onclick="setManagerRiskPreset(0.5)">0.5%</button>
-                        <button type="button" class="manager-preset-btn ${riskVal === 1.0 ? 'active' : ''}" onclick="setManagerRiskPreset(1.0)">1.0%</button>
-                        <button type="button" class="manager-preset-btn ${riskVal === 2.0 ? 'active' : ''}" onclick="setManagerRiskPreset(2.0)">2.0%</button>
-                        <button type="button" class="manager-preset-btn ${riskVal === 3.0 ? 'active' : ''}" onclick="setManagerRiskPreset(3.0)">3.0%</button>
-                    </div>
-
-                    <!-- Custom Input & Slider -->
-                    <div class="manager-custom-risk-row">
-                        <input type="range" class="manager-risk-slider" id="managerRiskSlider" min="0.1" max="5.0" step="0.1" value="${riskVal}" oninput="onManagerRiskSliderChange(this.value)">
-                        <div class="manager-risk-input-wrap">
-                            <input type="number" class="manager-risk-input" id="managerRiskInput" min="0.1" max="10.0" step="0.1" value="${riskVal}" oninput="onManagerRiskInputChange(this.value)">
-                            <span style="font-weight: 700; color: var(--text-secondary); font-size: 0.85rem;">%</span>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; justify-content: space-between; font-size: 0.82rem; padding: 4px 2px;">
-                        <span style="color: var(--text-muted);">Risk at Stop Loss:</span>
-                        <strong style="color: #ef4444;" id="managerRiskCashPreview">-${cashRiskText}</strong>
-                    </div>
-                </div>
-
-                <!-- 2. MONITORED INSTRUMENTS (MAX 3) -->
-                <div class="manager-card">
-                    <div class="manager-card-title-row">
-                        <div class="manager-card-title">Monitored Instruments</div>
-                        <span class="manager-status-pill active">${activePairs.length}/3 Active</span>
-                    </div>
-
-                    <!-- Active Tags -->
-                    <div class="manager-active-tags-cloud" id="managerActiveTags">
-                        ${activePairs.map(p => `
-                            <span class="manager-active-tag">
-                                <span>${escapeHtml(p)}</span>
-                                <button type="button" class="manager-active-tag-remove" onclick="removeManagerInstrument('${escapeHtml(p)}')" title="Remove">✕</button>
-                            </span>
-                        `).join('')}
-                    </div>
-
-                    <!-- Quick Select Major Pairs -->
-                    <div class="manager-quick-instruments-cloud">
-                        ${popularInstruments.map(item => {
-                            const isChecked = activePairs.includes(item.sym);
-                            const isMax = activePairs.length >= 3 && !isChecked;
-                            return `
-                                <button type="button" class="manager-quick-inst-btn ${isChecked ? 'selected' : ''} ${isMax ? 'disabled' : ''}" onclick="toggleManagerQuickInstrument('${item.sym}')">
-                                    <span>${isChecked ? '✓' : '+'}</span>
-                                    <span>${item.sym}</span>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-
-                    <!-- Custom Symbol Input -->
-                    <div class="manager-custom-inst-row">
-                        <input type="text" class="manager-custom-inst-input" id="managerCustomSymbolInput" placeholder="Symbol (e.g. XAUUSDm, US500)" onkeydown="if(event.key==='Enter'){event.preventDefault();addManagerCustomSymbol();}">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="addManagerCustomSymbol()" style="padding: 6px 14px; font-weight: 700;">+ Add</button>
-                    </div>
-                </div>
-
-                <!-- 3. EXECUTION STATUS & CONTROLS -->
-                <div class="manager-card">
-                    <div class="manager-card-title-row">
-                        <div class="manager-card-title">Execution Status</div>
-                        <span class="manager-status-pill ${isPaused ? 'paused' : 'active'}">${isPaused ? 'Paused' : 'Active'}</span>
-                    </div>
-
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: var(--bg-surface-secondary); border: 1px solid var(--border);">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span class="manager-pulse-dot ${isPaused ? 'paused' : 'active'}"></span>
-                            <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-primary);">${isPaused ? 'Trading Paused' : 'Trading Active'}</span>
-                        </div>
-                        <button type="button" class="btn ${isPaused ? 'btn-primary' : 'btn-warning'} btn-sm" onclick="toggleManagerAccountPause()" style="font-weight: 700; padding: 8px 16px;">
-                            ${isPaused ? '▶️ Resume Trading' : '⏸️ Pause Trading'}
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 4. ACCOUNT LIFECYCLE (DELETE) -->
-                <div class="manager-card danger-card">
-                    <div class="manager-card-title-row">
-                        <div class="manager-card-title" style="color: #ef4444;">Delete Account</div>
-                    </div>
-
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2);">
-                        <span style="font-size: 0.82rem; color: var(--text-secondary);">Remove ${escapeHtml(acc.name)}</span>
-                        <button type="button" class="btn-danger-outline" onclick="deleteManagerAccount()" style="padding: 8px 16px;">
-                            🗑️ Delete
-                        </button>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- SAVE ACTION BAR -->
-            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 14px 0;">
-                <span id="managerSaveNotice" style="font-size: 0.82rem; color: var(--text-muted);"></span>
-                <button type="button" class="btn btn-primary" onclick="saveManagerAccountSettings()" style="padding: 10px 24px; font-weight: 700; border-radius: 8px;">
-                    💾 Save Settings
-                </button>
-            </div>
-
-        </div>
-    `;
-}
-
 function setManagerRiskPreset(pct) {
     const acc = accounts.find(a => a.id === managerSelectedAccountId);
     if (!acc) return;
     acc.riskPercent = pct;
-    renderSelectedAccountConfig();
-}
-
-function onManagerRiskSliderChange(val) {
-    const num = Math.round(parseFloat(val) * 10) / 10;
-    const inp = document.getElementById('managerRiskInput');
-    if (inp) inp.value = num;
-    updateManagerRiskDisplay(num);
-}
-
-function onManagerRiskInputChange(val) {
-    let num = parseFloat(val);
-    if (isNaN(num) || num <= 0) num = 0.5;
-    if (num > 10.0) num = 10.0;
-    const slider = document.getElementById('managerRiskSlider');
-    if (slider) slider.value = Math.min(num, 5.0);
-    updateManagerRiskDisplay(num);
-}
-
-function updateManagerRiskDisplay(num) {
-    const acc = accounts.find(a => a.id === managerSelectedAccountId);
-    if (!acc) return;
-    acc.riskPercent = num;
-
-    const isCent = acc.isCent || acc.currency === 'USC' || /cent/i.test(acc.server || '') || /cent/i.test(acc.name || '');
-    const eqVal = (acc.equity !== undefined && acc.equity !== null) ? Number(acc.equity) : 1000.00;
-    const cashPreview = document.getElementById('managerRiskCashPreview');
-    if (cashPreview) {
-        if (isCent) {
-            const uscRisk = (eqVal * (num / 100)).toFixed(0);
-            const usdRisk = (Number(uscRisk) / 100).toFixed(2);
-            cashPreview.innerText = `-${Number(uscRisk).toLocaleString()} USC ($${usdRisk} USD)`;
-        } else {
-            const usdRisk = (eqVal * (num / 100)).toFixed(2);
-            cashPreview.innerText = `-$${Number(usdRisk).toLocaleString()} USD`;
-        }
-    }
+    saveAccounts();
+    renderSidebar();
+    renderAccountManager();
+    showLitmusToast(`Risk updated to ${pct}%`);
 }
 
 function toggleManagerQuickInstrument(symbol) {
@@ -2660,27 +2537,16 @@ function toggleManagerQuickInstrument(symbol) {
         acc.instruments.splice(idx, 1);
     } else {
         if (acc.instruments.length >= 3) {
-            alert('Maximum 3 instruments allowed per account. Remove an existing instrument first.');
+            alert('Maximum 3 instruments allowed per account. Click a selected instrument to remove it first.');
             return;
         }
         acc.instruments.push(symbol);
     }
     acc.instrument = acc.instruments[0];
-    renderSelectedAccountConfig();
-}
-
-function removeManagerInstrument(symbol) {
-    const acc = accounts.find(a => a.id === managerSelectedAccountId);
-    if (!acc || !Array.isArray(acc.instruments)) return;
-
-    if (acc.instruments.length <= 1) {
-        alert('At least 1 monitored instrument is required.');
-        return;
-    }
-
-    acc.instruments = acc.instruments.filter(s => s !== symbol);
-    acc.instrument = acc.instruments[0];
-    renderSelectedAccountConfig();
+    saveAccounts();
+    renderSidebar();
+    renderAccountManager();
+    showLitmusToast(`Instruments updated: ${acc.instruments.join(', ')}`);
 }
 
 function addManagerCustomSymbol() {
@@ -2694,20 +2560,22 @@ function addManagerCustomSymbol() {
     if (!Array.isArray(acc.instruments)) acc.instruments = [acc.instrument || 'XAUUSD'];
 
     if (acc.instruments.includes(raw)) {
-        alert(`${raw} is already being monitored.`);
         input.value = '';
         return;
     }
 
     if (acc.instruments.length >= 3) {
-        alert('Maximum 3 instruments allowed per account. Remove an existing instrument first.');
+        alert('Maximum 3 instruments allowed per account. Click a selected instrument to remove it first.');
         return;
     }
 
     acc.instruments.push(raw);
     acc.instrument = acc.instruments[0];
     input.value = '';
-    renderSelectedAccountConfig();
+    saveAccounts();
+    renderSidebar();
+    renderAccountManager();
+    showLitmusToast(`Added ${raw}`);
 }
 
 function toggleManagerAccountPause() {
@@ -2719,7 +2587,6 @@ function toggleManagerAccountPause() {
     renderSidebar();
     renderAccountManager();
 
-    // Sync button in top analysis view if selected
     if (acc.id === selectedAccountId) {
         const pauseBtn = document.getElementById('btnTogglePause');
         if (pauseBtn) {
@@ -2727,14 +2594,14 @@ function toggleManagerAccountPause() {
         }
     }
 
-    showLitmusToast(acc.isPaused ? `⏸️ Trading paused for ${acc.name}` : `🟢 Trading resumed for ${acc.name}`);
+    showLitmusToast(acc.isPaused ? `⏸️ Trading paused for ${acc.name}` : `🟢 Trading active for ${acc.name}`);
 }
 
 function deleteManagerAccount() {
     const acc = accounts.find(a => a.id === managerSelectedAccountId);
     if (!acc) return;
 
-    if (confirm(`Permanently remove "${acc.name}" from LitmusTrend workspace?`)) {
+    if (confirm(`Permanently remove "${acc.name}" from LitmusTrend?`)) {
         fetch('/api/portal/remove', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2756,7 +2623,7 @@ function deleteManagerAccount() {
             showEmptyAnalysis();
         }
 
-        showLitmusToast(`🗑️ Account "${acc.name}" removed`);
+        showLitmusToast(`Account removed`);
     }
 }
 
@@ -2770,8 +2637,9 @@ function saveManagerAccountSettings() {
 
     const notice = document.getElementById('managerSaveNotice');
     if (notice) {
-        notice.innerHTML = `<span style="color: #10b981; font-weight: 700;">✓ Saved & Applied to Live Sentinel</span>`;
+        notice.innerHTML = `<span style="color: #10b981; font-weight: 700;">✓ Saved & Applied</span>`;
+        setTimeout(() => { if (notice) notice.innerHTML = 'Changes apply automatically'; }, 3000);
     }
 
-    showLitmusToast(`✅ Settings saved: ${acc.name} (${acc.riskPercent}% Risk, ${acc.instruments.join(', ')})`);
+    showLitmusToast(`✅ Saved: ${acc.name}`);
 }

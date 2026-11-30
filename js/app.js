@@ -2047,7 +2047,7 @@ function switchLitmusView(view) {
     } else if (view === 'social') {
         if (btnSocial) btnSocial.classList.add('active');
         if (socialView) socialView.classList.remove('hidden');
-        initLitmusSocialStudio();
+        renderTodaysTrades();
     } else if (view === 'strategy_journal') {
         if (btnJournal) btnJournal.classList.add('active');
         if (subnavStrategy) subnavStrategy.classList.add('active');
@@ -2065,127 +2065,108 @@ function switchLitmusView(view) {
     }
 }
 
-function switchLtTikTokSlide(slideNum) {
-    const s1Tab = document.getElementById('ltSlide1Tab');
-    const s2Tab = document.getElementById('ltSlide2Tab');
-    const s1Box = document.getElementById('ltSlide1Box');
-    const s2Box = document.getElementById('ltSlide2Box');
+// --- TODAY'S TRADES: BEFORE & AFTER SNAPSHOTS ---
+function renderTodaysTrades() {
+    const container = document.getElementById('todaysTradesContainer');
+    if (!container) return;
 
-    if (slideNum === 1) {
-        if (s1Tab) { s1Tab.classList.add('primary'); }
-        if (s2Tab) { s2Tab.classList.remove('primary'); }
-        if (s1Box) s1Box.classList.remove('hidden');
-        if (s2Box) s2Box.classList.add('hidden');
+    // Date display
+    const dateEl = document.getElementById('todaysTradesDate');
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    if (dateEl) dateEl.innerText = dateStr;
+
+    // Get today's trades: from selected account's trades or default bot verified trades
+    const acc = accounts.find(a => a.id === selectedAccountId);
+    let tradesToday = [];
+    if (acc && Array.isArray(acc.trades) && acc.trades.length > 0) {
+        tradesToday = acc.trades;
     } else {
-        if (s2Tab) { s2Tab.classList.add('primary'); }
-        if (s1Tab) { s1Tab.classList.remove('primary'); }
-        if (s1Box) s1Box.classList.add('hidden');
-        if (s2Box) s2Box.classList.remove('hidden');
-    }
-}
-
-function initLitmusSocialStudio() {
-    const sel = document.getElementById('ltSelectTrade');
-    const tradeId = sel ? sel.value : 'TRD-81816344-01';
-    onLitmusTradeChanged(tradeId);
-}
-
-function onLitmusTradeChanged(tradeId) {
-    const t = DEFAULT_LITMUS_TRADES.find(tr => tr.id === tradeId) || DEFAULT_LITMUS_TRADES[0];
-    const symClean = String(t.symbol).replace('m', '');
-
-    const imgS1 = document.getElementById('ltSlide1Img');
-    const imgS2 = document.getElementById('ltSlide2Img');
-    if (imgS1) imgS1.src = t.snapshot_before;
-    if (imgS2) imgS2.src = t.snapshot_after;
-
-    const badgeR = document.getElementById('ltSlide2BadgeR');
-    if (badgeR) badgeR.innerText = `${t.final_r} Target Hit 🎯`;
-
-    const gradeHeader = document.getElementById('ltHeaderTradeGrade');
-    if (gradeHeader) gradeHeader.innerText = `GRADE ${t.trade_grade}`;
-
-    const returnHeader = document.getElementById('ltHeaderReturn');
-    if (returnHeader) returnHeader.innerText = `${t.final_r} (+$${Number(t.pnl).toFixed(2)})`;
-
-    const effHeader = document.getElementById('ltHeaderEfficiency');
-    if (effHeader) effHeader.innerText = t.efficiency_score;
-
-    const btnS1 = document.getElementById('ltBtnDownloadS1');
-    if (btnS1) {
-        btnS1.href = t.snapshot_before;
-        btnS1.download = `Slide1_Before_Setup_${symClean}.png`;
-    }
-    const btnS2 = document.getElementById('ltBtnDownloadS2');
-    if (btnS2) {
-        btnS2.href = t.snapshot_after;
-        btnS2.download = `Slide2_After_Outcome_${symClean}.png`;
+        tradesToday = DEFAULT_LITMUS_TRADES;
     }
 
-    const hook = `"Look at this clean 15m ${symClean} setup... swipe right to see how it played out! ➡️"`;
-    const caption = `🎯 ${symClean} Before & After SMC Execution!
-• Setup: ${t.setup_category || '15M Origin Demand POI'}
-• Realized Return: ${t.final_r} (+$${Number(t.pnl || 0).toFixed(2)} USD)
-• Risk Sizing: Dynamic 2.0% auto-calculated | Break-Even at +3R
-
-Swipe right to see the outcome! ➡️
-
-Follow @litmus_trend for daily high-probability trade setups!
-#fyp #forex #trading #daytrading #${symClean.toLowerCase()} #tradingview #smartmoneyconcepts #foryoupage`;
-
-    const elHook = document.getElementById('ltTikTokHook');
-    if (elHook) elHook.innerText = hook;
-    const elCaption = document.getElementById('ltTikTokCaption');
-    if (elCaption) elCaption.innerText = caption;
-    const editor = document.getElementById('ltSocialCaption');
-    if (editor) editor.value = caption;
-}
-
-function ltShareToTikTok() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    navigator.clipboard.writeText(caption).then(() => {
-        alert("✓ TikTok caption copied to clipboard! Opening TikTok upload...");
-        window.open('https://www.tiktok.com/upload', '_blank');
+    let totalR = 0;
+    let totalPnl = 0;
+    tradesToday.forEach(t => {
+        const numR = parseFloat(String(t.final_r || '').replace('+', '').replace('R', '')) || 0;
+        totalR += numR;
+        totalPnl += Number(t.pnl) || 0;
     });
-}
 
-function ltShareToX() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(caption)}`, '_blank');
-}
+    const countEl = document.getElementById('todaysTradesCount');
+    if (countEl) countEl.innerText = `${tradesToday.length} Trade${tradesToday.length === 1 ? '' : 's'} Today`;
 
-function ltShareToInstagram() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    navigator.clipboard.writeText(caption).then(() => {
-        alert("✓ Instagram caption copied to clipboard! Opening Instagram...");
-        window.open('https://www.instagram.com', '_blank');
-    });
-}
-
-function ltShareToWhatsApp() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(caption)}`, '_blank');
-}
-
-function ltShareToTelegram() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    window.open(`https://t.me/share/url?text=${encodeURIComponent(caption)}`, '_blank');
-}
-
-function ltShareToDeviceApps() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    if (navigator.share) {
-        navigator.share({ title: 'LitmusTrend Trade Recap', text: caption, url: window.location.href }).catch(() => {});
-    } else {
-        ltCopyCurrentCaption();
+    const totalREl = document.getElementById('todaysTradesTotalR');
+    if (totalREl) {
+        const sign = totalR >= 0 ? '+' : '';
+        totalREl.innerText = `${sign}${totalR.toFixed(1)}R (+$${totalPnl.toFixed(2)})`;
     }
-}
 
-function ltCopyCurrentCaption() {
-    const caption = document.getElementById('ltSocialCaption')?.value || "";
-    navigator.clipboard.writeText(caption).then(() => {
-        alert("✓ Formatted post caption copied to clipboard!");
-    });
+    if (tradesToday.length === 0) {
+        container.innerHTML = `
+            <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 48px 24px; text-align: center; color: var(--text-muted);">
+                <p style="margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-primary);">No trades taken yet today.</p>
+                <p style="margin: 6px 0 0; font-size: 0.82rem;">The automated sentinel is monitoring your selected instruments for valid entry setups.</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = tradesToday.map(t => {
+        const sym = String(t.symbol || 'XAUUSD').replace('m', '');
+        const isWin = !String(t.status).toLowerCase().includes('loss');
+        const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
+        const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
+        const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
+
+        return `
+            <div class="journal-trade-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-sm);">
+                <!-- TRADE HEADER: TICKER, STATUS, STRATEGY, PROFIT -->
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-primary);">${escapeHtml(t.display_symbol || sym)}</span>
+                        <span style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 6px; background: ${isWin ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: ${isWin ? '#10b981' : '#ef4444'};">
+                            ${t.status || 'WIN'} ${rDisplay}
+                        </span>
+                        <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">${escapeHtml(t.session || 'London / NY Session')}</span>
+                    </div>
+                    <span style="font-weight: 800; font-size: 1.05rem; color: ${isWin ? '#10b981' : '#ef4444'};">${pnlDisplay}</span>
+                </div>
+
+                <!-- SETUP DETAILS -->
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.85rem;">
+                    <span style="font-weight: 700; color: var(--text-secondary);">${escapeHtml(t.setup_title || t.setup_category || 'Automated Strategy Execution')}</span>
+                    <span style="color: var(--text-muted);">
+                        Entry: <strong style="color: var(--text-primary);">${t.entry || 'N/A'}</strong> • 
+                        Target: <strong style="color: #10b981;">${t.tp || t.exit || 'N/A'}</strong>
+                    </span>
+                </div>
+
+                <!-- BEFORE & AFTER SNAPSHOTS COMPARISON -->
+                <div class="trade-snapshots-compare">
+                    <!-- BEFORE SETUP -->
+                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_before}', '${sym} • Before Entry Setup', 'POI Zone & Imbalance Analysis Before Trigger')">
+                        <img src="${t.snapshot_before}" alt="${sym} Before Setup">
+                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
+                        <div class="snapshot-label" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); border-top: 1px solid var(--border); font-size: 0.82rem; font-weight: 700;">
+                            <span style="color: #0284c7;">📸 BEFORE ENTRY (Analysis)</span>
+                            <span style="color: var(--text-secondary); font-size: 0.78rem;">Limit Fill: ${t.entry || 'Filled'}</span>
+                        </div>
+                    </div>
+
+                    <!-- AFTER OUTCOME -->
+                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_after}', '${sym} • After Outcome', '${rDisplay} Target Hit & Profit Lock')">
+                        <img src="${t.snapshot_after}" alt="${sym} After Outcome">
+                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
+                        <div class="snapshot-label" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); border-top: 1px solid var(--border); font-size: 0.82rem; font-weight: 700;">
+                            <span style="color: #10b981;">🎯 AFTER OUTCOME (${rDisplay} Exit)</span>
+                            <span style="color: var(--text-secondary); font-size: 0.78rem;">Exit: ${t.exit || t.tp || 'Hit'}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 // --- INSTITUTIONAL TRADE JOURNAL ---

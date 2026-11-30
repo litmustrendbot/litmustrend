@@ -81,9 +81,9 @@
                     <span class="sidebar-nav-icon">⚙️</span>
                     <span class="nav-btn-text">Account Manager</span>
                 </button>
-                <button type="button" class="sidebar-nav-btn" id="navBtnSocial" onclick="switchLitmusView('social')" title="Social Vibe Studio">
+                <button type="button" class="sidebar-nav-btn" id="navBtnSocial" onclick="switchLitmusView('social')" title="Today's Trades">
                     <span class="sidebar-nav-icon">📸</span>
-                    <span class="nav-btn-text">Social Vibe Studio</span>
+                    <span class="nav-btn-text">Today's Trades</span>
                 </button>
                 <!-- 4. JOURNAL (EXPANDABLE: STRATEGY JOURNAL & TRADE JOURNAL) -->
                 <div class="sidebar-nav-accordion" id="navJournalAccordion">
@@ -591,7 +591,7 @@
             </div>
 
             <!-- ==============================================================
-                 3. SOCIAL VIBE STUDIO
+                 3. TODAY'S TRADES (BEFORE & AFTER SNAPSHOTS)
                  ============================================================== -->
             <div id="socialStudioView" class="studio-viewport hidden">
                 <div class="studio-header-card" style="padding: 16px 20px;">
@@ -604,112 +604,20 @@
                             </svg>
                         </button>
                         <h2 class="studio-main-title" style="font-size: 1.25rem;">
-                            <span>📸 Social Vibe Studio</span>
+                            <span>📸 Today's Trades</span>
                         </h2>
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                        <select id="ltSelectTrade" class="form-input studio-trade-select" style="max-width: 280px;" onchange="onLitmusTradeChanged(this.value)">
-                            <option value="TRD-81816344-01">XAUUSD (Gold) • +12.0R WIN</option>
-                            <option value="TRD-81816344-02">GBPUSD • +15.0R WIN</option>
-                        </select>
-                        <span id="ltHeaderTradeGrade" class="journal-grade-pill">Grade: A+</span>
-                        <span id="ltHeaderReturn" class="text-green" style="font-weight: 700; font-size: 0.9rem;">+12.0R</span>
+                        <span id="todaysTradesDate" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;"></span>
+                        <span id="todaysTradesCount" class="journal-grade-pill" style="font-weight: 700;">2 Trades Today</span>
+                        <span id="todaysTradesTotalR" class="text-green" style="font-weight: 800; font-size: 0.95rem;">+27.0R Net Return</span>
                     </div>
                 </div>
 
-                <div class="studio-grid">
-                    <!-- LEFT: BEFORE & AFTER SLIDE PREVIEW -->
-                    <div class="studio-card" style="display: flex; flex-direction: column; gap: 14px; padding: 18px;">
-                        <!-- Slide Switcher Tabs -->
-                        <div class="slide-nav-tabs">
-                            <button type="button" id="ltSlide1Tab" class="share-pill-btn primary" onclick="switchLtTikTokSlide(1)">
-                                <span>Slide 1: Before Entry</span>
-                            </button>
-                            <button type="button" id="ltSlide2Tab" class="share-pill-btn" onclick="switchLtTikTokSlide(2)">
-                                <span>Slide 2: After Outcome 🎯</span>
-                            </button>
-                        </div>
-
-                        <!-- Carousel Viewport -->
-                        <div class="carousel-viewport-box">
-                            <div id="ltSlide1Box">
-                                <img id="ltSlide1Img" src="snapshots/XAUUSD_Trade_Before.png" alt="Slide 1 Before" class="carousel-slide-img" onclick="openSnapshotLightbox(this.src, 'Slide 1: Before Setup', '15M Imbalance & POI Zone Analysis')">
-                                <div class="slide-overlay-badge">BEFORE ENTRY</div>
-                                <div class="slide-zoom-hint" onclick="openSnapshotLightbox(document.getElementById('ltSlide1Img').src, 'Slide 1: Before Setup', '15M Imbalance & POI Zone Analysis')">🔍 Enlarge</div>
-                            </div>
-                            <div id="ltSlide2Box" class="hidden">
-                                <img id="ltSlide2Img" src="snapshots/XAUUSD_Trade_After.png" alt="Slide 2 After" class="carousel-slide-img" onclick="openSnapshotLightbox(this.src, 'Slide 2: After Outcome', 'Full Expansion Target Hit')">
-                                <div class="slide-overlay-badge success">AFTER OUTCOME</div>
-                                <div class="slide-zoom-hint" onclick="openSnapshotLightbox(document.getElementById('ltSlide2Img').src, 'Slide 2: After Outcome', 'Full Expansion Target Hit')">🔍 Enlarge</div>
-                                <div class="slide-swipe-pill success" id="ltSlide2BadgeR">+12.0R Target Hit 🎯</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- RIGHT: DIRECT SHARE & DOWNLOAD ACTIONS -->
-                    <div class="studio-card" style="display: flex; flex-direction: column; gap: 18px; padding: 18px;">
-                        <!-- DIRECT SHARE -->
-                        <div>
-                            <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 10px;">1-CLICK SHARE</div>
-                            <div class="share-btn-grid">
-                                <button type="button" class="share-pill-btn brand-tiktok" onclick="ltShareToTikTok()">
-                                    <span>🎵</span>
-                                    <span>TikTok</span>
-                                </button>
-                                <button type="button" class="share-pill-btn brand-x" onclick="ltShareToX()">
-                                    <span>𝕏</span>
-                                    <span>Post to 𝕏</span>
-                                </button>
-                                <button type="button" class="share-pill-btn brand-instagram" onclick="ltShareToInstagram()">
-                                    <span>📸</span>
-                                    <span>Instagram</span>
-                                </button>
-                                <button type="button" class="share-pill-btn brand-whatsapp" onclick="ltShareToWhatsApp()">
-                                    <span>💬</span>
-                                    <span>WhatsApp</span>
-                                </button>
-                                <button type="button" class="share-pill-btn brand-telegram" onclick="ltShareToTelegram()">
-                                    <span>✈️</span>
-                                    <span>Telegram</span>
-                                </button>
-                                <button type="button" class="share-pill-btn brand-device primary" onclick="ltShareToDeviceApps()">
-                                    <span>📱</span>
-                                    <span>Share</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- SLIDE DOWNLOADS -->
-                        <div>
-                            <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 10px;">DOWNLOAD SLIDES</div>
-                            <div class="slide-download-grid">
-                                <a id="ltBtnDownloadS1" href="snapshots/XAUUSD_Trade_Before.png" download="Slide1_Before_Setup_XAUUSD.png" class="btn btn-secondary btn-sm download-btn-card">
-                                    <span class="dl-icon">⬇</span>
-                                    <div class="dl-meta">
-                                        <strong class="dl-name">Slide 1 (Before)</strong>
-                                        <span class="dl-specs">PNG</span>
-                                    </div>
-                                </a>
-                                <a id="ltBtnDownloadS2" href="snapshots/XAUUSD_Trade_After.png" download="Slide2_After_Outcome_XAUUSD.png" class="btn btn-secondary btn-sm download-btn-card">
-                                    <span class="dl-icon">⬇</span>
-                                    <div class="dl-meta">
-                                        <strong class="dl-name">Slide 2 (After)</strong>
-                                        <span class="dl-specs">PNG</span>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- CAPTION EDITOR -->
-                        <div class="caption-editor-wrap">
-                            <div class="caption-editor-header">
-                                <label class="caption-editor-label">POST CAPTION:</label>
-                                <button type="button" class="btn-text-link" onclick="ltCopyCurrentCaption()">📋 Copy</button>
-                            </div>
-                            <textarea id="ltSocialCaption" rows="4" class="form-input font-mono caption-textarea" placeholder="Post caption..."></textarea>
-                        </div>
-                    </div>
+                <!-- TODAY'S TRADES LIST (BEFORE & AFTER COMPARISONS) -->
+                <div id="todaysTradesContainer" style="display: flex; flex-direction: column; gap: 20px; margin-top: 18px;">
+                    <!-- Populated dynamically via renderTodaysTrades() -->
                 </div>
             </div>
 

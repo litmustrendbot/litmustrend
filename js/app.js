@@ -1527,10 +1527,10 @@ const DEFAULT_LITMUS_TRADES = [
     "display_symbol": "XAUUSD (Gold)",
     "type": "BUY",
     "lots": 0.04,
-    "entry": 3180.20,
-    "sl": 3165.00,
-    "tp": 3360.00,
-    "exit": 3362.60,
+    "entry": 3650.77,
+    "sl": 3639.26,
+    "tp": 3693.35,
+    "exit": 3693.35,
     "final_r": "+12.0R",
     "pnl": 120.0,
     "status": "WIN",
@@ -1541,8 +1541,8 @@ const DEFAULT_LITMUS_TRADES = [
     "snapshot_before": "snapshots/XAUUSD_Trade_Before.png",
     "snapshot_after": "snapshots/XAUUSD_Trade_After.png",
     "setup_title": "15M Origin Demand Mitigation & Confluence",
-    "setup_context": "Decisive bullish break of structure above 3,175.00. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 3,180.20.",
-    "in_trade_story": "Limit filled cleanly at 3,180.20. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 3,360.00 target for a clean +12.0R return.",
+    "setup_context": "Decisive bullish break of structure. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 3,650.77.",
+    "in_trade_story": "Limit filled cleanly at 3,650.77. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 3,693.35 target for a clean +12.0R return.",
     "psychology": { "mindset_entry": "Calm, Patient & Disciplined", "tilt_level": "0% (Zero FOMO)" },
     "checklist": [
       { "rule": "HTF Trend / PWC Bias Bullish", "passed": true },
@@ -2121,13 +2121,36 @@ function switchLitmusView(view) {
 }
 
 let selectedTodayTradeId = 'TRD-81816344-01';
+let isPositionOverlayVisible = true;
+
+function toggleOnChartPositionTool() {
+    isPositionOverlayVisible = !isPositionOverlayVisible;
+    const overlay = document.getElementById('tvOnChartOverlay');
+    const btn = document.getElementById('btnToggleTvPositionTool');
+    if (overlay) {
+        if (isPositionOverlayVisible) {
+            overlay.classList.remove('hidden');
+        } else {
+            overlay.classList.add('hidden');
+        }
+    }
+    if (btn) {
+        if (isPositionOverlayVisible) {
+            btn.classList.add('active');
+            btn.innerHTML = `<span>🎯 Position Tool: ON</span>`;
+        } else {
+            btn.classList.remove('active');
+            btn.innerHTML = `<span>🎯 Position Tool: OFF</span>`;
+        }
+    }
+}
 
 function selectTodayTrade(tradeId) {
     selectedTodayTradeId = tradeId;
     renderTodaysTrades();
 }
 
-// --- TODAY'S TRADES: REAL TRADINGVIEW CHARTS & POSITION TOOL ---
+// --- TODAY'S TRADES: REAL TRADINGVIEW CHARTS & ON-CHART POSITION TOOL ---
 function renderTodaysTrades() {
     const container = document.getElementById('todaysTradesContainer');
     if (!container) return;
@@ -2173,6 +2196,16 @@ function renderTodaysTrades() {
     const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
     const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
     const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
+    const rRatio = String(rDisplay).replace('+', '').replace('R', '');
+
+    const isGold = cleanSym.includes('XAU') || cleanSym.includes('GOLD');
+    const toolLeft = isGold ? '51%' : '48%';
+    const toolWidth = '110px';
+    const targetTop = isGold ? 135 : 125;
+    const entryTop = isGold ? 355 : 365;
+    const stopBottom = isGold ? 410 : 415;
+    const targetHeight = entryTop - targetTop;
+    const stopHeight = stopBottom - entryTop;
 
     const tabsHtml = `
         <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
@@ -2193,65 +2226,121 @@ function renderTodaysTrades() {
     container.innerHTML = `
         ${tabsHtml}
 
-        <!-- 1. OFFICIAL TRADINGVIEW INTERACTIVE ADVANCED CHART WIDGET -->
+        <!-- 1. OFFICIAL TRADINGVIEW ADVANCED CHART WITH ON-CHART POSITION TOOL -->
         <div class="tv-chart-stage">
             <iframe id="todaysTradesTvIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;" src="${tvChartUrl}"></iframe>
+
+            <!-- ON-CHART TRADINGVIEW POSITION TOOL OVERLAY -->
+            <div id="tvOnChartOverlay" class="tv-onchart-overlay ${isPositionOverlayVisible ? '' : 'hidden'}">
+                <!-- TOP HUD OVERLAY -->
+                <div class="tv-onchart-hud">
+                    <div class="tv-onchart-hud-left">
+                        <span class="tv-hud-badge" style="display: flex; align-items: center; gap: 6px;">
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+                            <strong style="color: #fff;">${escapeHtml(t.display_symbol || cleanSym)}</strong>
+                            <span style="color: #94a3b8;">• 15M POI Entry</span>
+                        </span>
+                        <span class="tv-hud-badge" style="color: #10b981; font-weight: 800;">
+                            🎯 TARGET HIT (${rDisplay} • ${pnlDisplay})
+                        </span>
+                    </div>
+                    <div class="tv-onchart-hud-right">
+                        <button type="button" class="tv-hud-btn ${isPositionOverlayVisible ? 'active' : ''}" onclick="toggleOnChartPositionTool()" id="btnToggleTvPositionTool" title="Toggle On-Chart Position Marking">
+                            <span>🎯 Position Tool: ${isPositionOverlayVisible ? 'ON' : 'OFF'}</span>
+                        </button>
+                        <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-hud-btn" title="Open in TradingView">
+                            <span>↗ TradingView</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- AUTHENTIC TRADINGVIEW POSITION TOOL (GREEN/RED RECTANGLES ON CANDLES) -->
+                <div class="tv-onchart-position-box" style="left: ${toolLeft}; top: ${targetTop}px; width: ${toolWidth};">
+                    <!-- TARGET RECTANGLE (GREEN) -->
+                    <div class="tv-onchart-target" style="height: ${targetHeight}px;">
+                        <div class="tv-handle tv-handle-target top-left"></div>
+                        <div class="tv-handle tv-handle-target top-right"></div>
+                        <div style="font-size: 10px; font-weight: 700; color: #089981; font-family: var(--font-mono); line-height: 1.2;">
+                            Target: ${t.tp || t.exit}
+                        </div>
+                        <div style="font-size: 9px; font-weight: 800; color: #089981; text-align: right;">
+                            +${rRatio}R
+                        </div>
+                    </div>
+
+                    <!-- ENTRY LEVEL LINE WITH CENTER R:R PILL -->
+                    <div class="tv-onchart-entry-line">
+                        <div class="tv-onchart-rr-badge">
+                            Risk / Reward: ${rRatio}.00
+                        </div>
+                    </div>
+
+                    <!-- STOP LOSS RECTANGLE (RED) -->
+                    <div class="tv-onchart-stop" style="height: ${stopHeight}px;">
+                        <div style="font-size: 10px; font-weight: 700; color: #f23645; font-family: var(--font-mono); line-height: 1.2;">
+                            Stop: ${t.sl}
+                        </div>
+                        <div style="font-size: 9px; font-weight: 800; color: #f23645; text-align: right;">
+                            -1.00R
+                        </div>
+                        <div class="tv-handle tv-handle-stop bottom-left"></div>
+                        <div class="tv-handle tv-handle-stop bottom-right"></div>
+                    </div>
+                </div>
+
+                <!-- TRADINGVIEW RIGHT PRICE AXIS PRICE TAGS -->
+                <!-- TARGET PRICE TAG -->
+                <div class="tv-axis-tag" style="top: ${targetTop}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
+                    <div class="tv-axis-line target" style="flex: 1;"></div>
+                    <div class="tv-axis-pill target">${t.tp || t.exit}</div>
+                </div>
+
+                <!-- ENTRY PRICE TAG -->
+                <div class="tv-axis-tag" style="top: ${entryTop}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
+                    <div class="tv-axis-line entry" style="flex: 1;"></div>
+                    <div class="tv-axis-pill entry">${t.entry}</div>
+                </div>
+
+                <!-- STOP LOSS PRICE TAG -->
+                <div class="tv-axis-tag" style="top: ${stopBottom}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
+                    <div class="tv-axis-line stop" style="flex: 1;"></div>
+                    <div class="tv-axis-pill stop">${t.sl}</div>
+                </div>
+            </div>
         </div>
 
-        <!-- 2. OFFICIAL TRADINGVIEW POSITION TOOL MARKING CARD -->
-        <div class="tv-position-card">
-            <div class="tv-pos-tool-header">
-                <div class="tv-pos-tool-identity">
-                    <span class="tv-pos-pill long">🟢 LONG POSITION</span>
-                    <span style="font-weight: 800; font-size: 1.15rem; color: var(--text-primary);">${escapeHtml(t.display_symbol || cleanSym)}</span>
-                    <span class="tv-pos-rr-badge">🎯 ${rDisplay} (Risk/Reward Ratio ${rDisplay.replace('+', '').replace('R', '')}.00)</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-weight: 800; font-size: 1.1rem; color: #10b981;">${pnlDisplay}</span>
-                    <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; text-decoration: none; font-weight: 700; font-size: 0.8rem;">
-                        <span>↗ Open on TradingView</span>
-                    </a>
-                </div>
+        <!-- 2. MINIMALIST PROFESSIONAL AUDIT STRIP (CLEAN & SLEEK) -->
+        <div class="tv-exec-strip">
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Execution Setup</span>
+                <span class="tv-exec-value" style="color: #10b981; display: flex; align-items: center; gap: 6px;">
+                    <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span>
+                    ${escapeHtml(t.type || 'BUY')} • Long Position
+                </span>
             </div>
-
-            <!-- EXACT TRADINGVIEW POSITION TOOL BOX -->
-            <div class="tv-exact-box">
-                <!-- TARGET / TAKE PROFIT ZONE (GREEN) -->
-                <div class="tv-target-zone">
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span style="font-size: 0.72rem; font-weight: 800; color: #089981; text-transform: uppercase; letter-spacing: 0.05em;">TARGET (TAKE PROFIT)</span>
-                        <strong style="font-size: 1.25rem; font-weight: 800; color: #089981; font-family: var(--font-mono);">${t.tp || t.exit}</strong>
-                    </div>
-                    <div style="text-align: right; display: flex; flex-direction: column; gap: 2px;">
-                        <span style="font-size: 0.85rem; font-weight: 800; color: #089981;">+${rDisplay.replace('+', '')} RETURN</span>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">Target reached cleanly via stepped trailing</span>
-                    </div>
-                </div>
-
-                <!-- ENTRY PRICE LINE -->
-                <div class="tv-entry-line">
-                    <span>ENTRY LEVEL: <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.95rem;">${t.entry}</strong> (${t.type || 'BUY'})</span>
-                    <span style="color: var(--text-muted); font-size: 0.75rem;">Grade ${t.trade_grade || 'A+'} • ${escapeHtml(t.setup_title || '15M Origin Demand POI')}</span>
-                </div>
-
-                <!-- STOP LOSS ZONE (RED) -->
-                <div class="tv-stop-zone">
-                    <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span style="font-size: 0.72rem; font-weight: 800; color: #f23645; text-transform: uppercase; letter-spacing: 0.05em;">STOP LOSS (PROTECTED)</span>
-                        <strong style="font-size: 1.15rem; font-weight: 800; color: #f23645; font-family: var(--font-mono);">${t.sl}</strong>
-                    </div>
-                    <div style="text-align: right; display: flex; flex-direction: column; gap: 2px;">
-                        <span style="font-size: 0.82rem; font-weight: 700; color: #f23645;">-1.00R (Risk Sized Dynamically)</span>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">Protected at Break-Even after +2.0R</span>
-                    </div>
-                </div>
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Entry Level</span>
+                <span class="tv-exec-value" style="color: #38bdf8;">${t.entry}</span>
             </div>
-
-            <!-- TRADE CONTEXT & EXECUTION AUDIT -->
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: var(--text-secondary); padding-top: 4px;">
-                <span>Session: <strong style="color: var(--text-primary);">${escapeHtml(t.session || 'London / NY Overlap')}</strong></span>
-                <span>Efficiency Score: <strong style="color: #10b981;">${t.efficiency_score || '99.2%'}</strong></span>
-                <span>Strategy: <strong style="color: var(--accent);">${escapeHtml(acc?.strategy || 'Princess Strategy')}</strong></span>
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Take Profit (Target)</span>
+                <span class="tv-exec-value" style="color: #089981;">${t.tp || t.exit} (${rDisplay})</span>
+            </div>
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Protected Stop</span>
+                <span class="tv-exec-value" style="color: #f23645;">${t.sl} (-1.0R)</span>
+            </div>
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Risk : Reward</span>
+                <span class="tv-exec-value" style="color: var(--accent);">1 : ${rRatio}.0</span>
+            </div>
+            <div class="tv-exec-item">
+                <span class="tv-exec-label">Efficiency</span>
+                <span class="tv-exec-value" style="color: #10b981;">${t.efficiency_score || '99.2%'}</span>
+            </div>
+            <div class="tv-exec-item" style="text-align: right;">
+                <span class="tv-exec-label">Realized Return</span>
+                <span class="tv-exec-value" style="color: #10b981; font-size: 1.05rem;">${pnlDisplay}</span>
             </div>
         </div>
     `;

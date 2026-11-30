@@ -1538,8 +1538,9 @@ const DEFAULT_LITMUS_TRADES = [
     "setup_category": "15M Origin Demand POI",
     "session": "London / NY Overlap",
     "efficiency_score": "99.2%",
-    "snapshot_before": "snapshots/XAUUSD_Trade_Before.png",
-    "snapshot_after": "snapshots/XAUUSD_Trade_After.png",
+    "snapshot_before": "snapshots/XAUUSD_Trade_Before_TV.png",
+    "snapshot_after": "snapshots/XAUUSD_Trade_After_TV.png",
+    "tv_screenshot_full": "snapshots/XAUUSD_TradingView_Trade_HowItWent.png",
     "setup_title": "15M Origin Demand Mitigation & Confluence",
     "setup_context": "Decisive bullish break of structure. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 3,650.77.",
     "in_trade_story": "Limit filled cleanly at 3,650.77. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 3,693.35 target for a clean +12.0R return.",
@@ -1569,8 +1570,9 @@ const DEFAULT_LITMUS_TRADES = [
     "setup_category": "London Open Liquidity Sweep",
     "session": "New York Expansion",
     "efficiency_score": "98.7%",
-    "snapshot_before": "snapshots/GBPUSD_Trade_Before.png",
-    "snapshot_after": "snapshots/GBPUSD_Trade_After.png",
+    "snapshot_before": "snapshots/GBPUSD_Trade_Before_TV.png",
+    "snapshot_after": "snapshots/GBPUSD_Trade_After_TV.png",
+    "tv_screenshot_full": "snapshots/GBPUSD_TradingView_Trade_HowItWent.png",
     "setup_title": "London Open Liquidity Sweep into 4H Discount Order Block",
     "setup_context": "4H Bullish Market Structure with equal lows swept before London session open.",
     "in_trade_story": "Tapped 4H discount order block at 1.28450. Trailed cleanly into full 1:15 target at 1.30500.",
@@ -2121,7 +2123,13 @@ function switchLitmusView(view) {
 }
 
 let selectedTodayTradeId = 'TRD-81816344-01';
+let todaysTradeViewMode = 'how_it_went'; // 'how_it_went' (default TradingView screenshot), 'before', 'after', 'live'
 let isPositionOverlayVisible = true;
+
+function setTodayTradeViewMode(mode) {
+    todaysTradeViewMode = mode;
+    renderTodaysTrades();
+}
 
 function toggleOnChartPositionTool() {
     isPositionOverlayVisible = !isPositionOverlayVisible;
@@ -2150,7 +2158,7 @@ function selectTodayTrade(tradeId) {
     renderTodaysTrades();
 }
 
-// --- TODAY'S TRADES: REAL TRADINGVIEW CHARTS & ON-CHART POSITION TOOL ---
+// --- TODAY'S TRADES: AUTHENTIC TRADINGVIEW SCREENSHOTS & LIVE CHART ---
 function renderTodaysTrades() {
     const container = document.getElementById('todaysTradesContainer');
     if (!container) return;
@@ -2207,6 +2215,17 @@ function renderTodaysTrades() {
     const targetHeight = entryTop - targetTop;
     const stopHeight = stopBottom - entryTop;
 
+    // Determine active screenshot based on view mode
+    let activeScreenshotSrc = t.tv_screenshot_full || 'snapshots/XAUUSD_TradingView_Trade_HowItWent.png';
+    let screenshotLabel = 'TradingView Trade Execution • How It Went';
+    if (todaysTradeViewMode === 'before') {
+        activeScreenshotSrc = t.snapshot_before || 'snapshots/XAUUSD_Trade_Before_TV.png';
+        screenshotLabel = 'TradingView Setup • Before Entry (Limit Fill Analysis)';
+    } else if (todaysTradeViewMode === 'after') {
+        activeScreenshotSrc = t.snapshot_after || 'snapshots/XAUUSD_Trade_After_TV.png';
+        screenshotLabel = `TradingView Outcome • After Target Hit (${rDisplay})`;
+    }
+
     const tabsHtml = `
         <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
             ${tradesToday.map(tr => {
@@ -2223,93 +2242,102 @@ function renderTodaysTrades() {
         </div>
     `;
 
+    // View mode controls
+    const viewControlsHtml = `
+        <div class="tv-view-controls">
+            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'how_it_went' ? 'active' : ''}" onclick="setTodayTradeViewMode('how_it_went')">
+                <span>📸 TradingView Screenshot (How It Went)</span>
+            </button>
+            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'before' ? 'active' : ''}" onclick="setTodayTradeViewMode('before')">
+                <span>🔍 Before Setup</span>
+            </button>
+            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'after' ? 'active' : ''}" onclick="setTodayTradeViewMode('after')">
+                <span>🎯 After Outcome</span>
+            </button>
+            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'live' ? 'active' : ''}" onclick="setTodayTradeViewMode('live')">
+                <span>📈 Live Chart</span>
+            </button>
+            <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-view-btn" style="margin-left: auto;">
+                <span>↗ Open on TradingView.com</span>
+            </a>
+        </div>
+    `;
+
+    // Stage HTML: either the real TradingView screenshot OR live interactive widget
+    let stageContentHtml = '';
+    if (todaysTradeViewMode === 'live') {
+        stageContentHtml = `
+            <div class="tv-chart-stage">
+                <iframe id="todaysTradesTvIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;" src="${tvChartUrl}"></iframe>
+                <div id="tvOnChartOverlay" class="tv-onchart-overlay ${isPositionOverlayVisible ? '' : 'hidden'}">
+                    <div class="tv-onchart-hud">
+                        <div class="tv-onchart-hud-left">
+                            <span class="tv-hud-badge" style="display: flex; align-items: center; gap: 6px;">
+                                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+                                <strong style="color: #fff;">${escapeHtml(t.display_symbol || cleanSym)}</strong>
+                                <span style="color: #94a3b8;">• 15M POI Entry</span>
+                            </span>
+                            <span class="tv-hud-badge" style="color: #10b981; font-weight: 800;">
+                                🎯 TARGET HIT (${rDisplay} • ${pnlDisplay})
+                            </span>
+                        </div>
+                        <div class="tv-onchart-hud-right">
+                            <button type="button" class="tv-hud-btn ${isPositionOverlayVisible ? 'active' : ''}" onclick="toggleOnChartPositionTool()" id="btnToggleTvPositionTool" title="Toggle On-Chart Position Marking">
+                                <span>🎯 Position Tool: ${isPositionOverlayVisible ? 'ON' : 'OFF'}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tv-onchart-position-box" style="left: ${toolLeft}; top: ${targetTop}px; width: ${toolWidth};">
+                        <div class="tv-onchart-target" style="height: ${targetHeight}px;">
+                            <div class="tv-handle tv-handle-target top-left"></div>
+                            <div class="tv-handle tv-handle-target top-right"></div>
+                            <div style="font-size: 10px; font-weight: 700; color: #089981; font-family: var(--font-mono); line-height: 1.2;">
+                                Target: ${t.tp || t.exit}
+                            </div>
+                            <div style="font-size: 9px; font-weight: 800; color: #089981; text-align: right;">
+                                +${rRatio}R
+                            </div>
+                        </div>
+                        <div class="tv-onchart-entry-line">
+                            <div class="tv-onchart-rr-badge">Risk / Reward: ${rRatio}.00</div>
+                        </div>
+                        <div class="tv-onchart-stop" style="height: ${stopHeight}px;">
+                            <div style="font-size: 10px; font-weight: 700; color: #f23645; font-family: var(--font-mono); line-height: 1.2;">
+                                Stop: ${t.sl}
+                            </div>
+                            <div style="font-size: 9px; font-weight: 800; color: #f23645; text-align: right;">-1.00R</div>
+                            <div class="tv-handle tv-handle-stop bottom-left"></div>
+                            <div class="tv-handle tv-handle-stop bottom-right"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        stageContentHtml = `
+            <div class="tv-screenshot-frame" onclick="openSnapshotLightbox('${activeScreenshotSrc}', '${escapeHtml(t.display_symbol || cleanSym)} • ${screenshotLabel}', 'Trade ID: ${t.id} • Realized: ${rDisplay} (${pnlDisplay})')">
+                <img src="${activeScreenshotSrc}" alt="${cleanSym} TradingView Screenshot" class="tv-screenshot-img">
+                <div class="tv-screenshot-badge">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+                    <span>${screenshotLabel}</span>
+                </div>
+                <div class="tv-screenshot-overlay-hint">
+                    <span>🔍 Click to expand full TradingView screenshot</span>
+                </div>
+            </div>
+        `;
+    }
+
     container.innerHTML = `
         ${tabsHtml}
 
-        <!-- 1. OFFICIAL TRADINGVIEW ADVANCED CHART WITH ON-CHART POSITION TOOL -->
-        <div class="tv-chart-stage">
-            <iframe id="todaysTradesTvIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;" src="${tvChartUrl}"></iframe>
+        <!-- VIEW MODE CONTROLS -->
+        ${viewControlsHtml}
 
-            <!-- ON-CHART TRADINGVIEW POSITION TOOL OVERLAY -->
-            <div id="tvOnChartOverlay" class="tv-onchart-overlay ${isPositionOverlayVisible ? '' : 'hidden'}">
-                <!-- TOP HUD OVERLAY -->
-                <div class="tv-onchart-hud">
-                    <div class="tv-onchart-hud-left">
-                        <span class="tv-hud-badge" style="display: flex; align-items: center; gap: 6px;">
-                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
-                            <strong style="color: #fff;">${escapeHtml(t.display_symbol || cleanSym)}</strong>
-                            <span style="color: #94a3b8;">• 15M POI Entry</span>
-                        </span>
-                        <span class="tv-hud-badge" style="color: #10b981; font-weight: 800;">
-                            🎯 TARGET HIT (${rDisplay} • ${pnlDisplay})
-                        </span>
-                    </div>
-                    <div class="tv-onchart-hud-right">
-                        <button type="button" class="tv-hud-btn ${isPositionOverlayVisible ? 'active' : ''}" onclick="toggleOnChartPositionTool()" id="btnToggleTvPositionTool" title="Toggle On-Chart Position Marking">
-                            <span>🎯 Position Tool: ${isPositionOverlayVisible ? 'ON' : 'OFF'}</span>
-                        </button>
-                        <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-hud-btn" title="Open in TradingView">
-                            <span>↗ TradingView</span>
-                        </a>
-                    </div>
-                </div>
+        <!-- MAIN TRADINGVIEW DISPLAY STAGE -->
+        ${stageContentHtml}
 
-                <!-- AUTHENTIC TRADINGVIEW POSITION TOOL (GREEN/RED RECTANGLES ON CANDLES) -->
-                <div class="tv-onchart-position-box" style="left: ${toolLeft}; top: ${targetTop}px; width: ${toolWidth};">
-                    <!-- TARGET RECTANGLE (GREEN) -->
-                    <div class="tv-onchart-target" style="height: ${targetHeight}px;">
-                        <div class="tv-handle tv-handle-target top-left"></div>
-                        <div class="tv-handle tv-handle-target top-right"></div>
-                        <div style="font-size: 10px; font-weight: 700; color: #089981; font-family: var(--font-mono); line-height: 1.2;">
-                            Target: ${t.tp || t.exit}
-                        </div>
-                        <div style="font-size: 9px; font-weight: 800; color: #089981; text-align: right;">
-                            +${rRatio}R
-                        </div>
-                    </div>
-
-                    <!-- ENTRY LEVEL LINE WITH CENTER R:R PILL -->
-                    <div class="tv-onchart-entry-line">
-                        <div class="tv-onchart-rr-badge">
-                            Risk / Reward: ${rRatio}.00
-                        </div>
-                    </div>
-
-                    <!-- STOP LOSS RECTANGLE (RED) -->
-                    <div class="tv-onchart-stop" style="height: ${stopHeight}px;">
-                        <div style="font-size: 10px; font-weight: 700; color: #f23645; font-family: var(--font-mono); line-height: 1.2;">
-                            Stop: ${t.sl}
-                        </div>
-                        <div style="font-size: 9px; font-weight: 800; color: #f23645; text-align: right;">
-                            -1.00R
-                        </div>
-                        <div class="tv-handle tv-handle-stop bottom-left"></div>
-                        <div class="tv-handle tv-handle-stop bottom-right"></div>
-                    </div>
-                </div>
-
-                <!-- TRADINGVIEW RIGHT PRICE AXIS PRICE TAGS -->
-                <!-- TARGET PRICE TAG -->
-                <div class="tv-axis-tag" style="top: ${targetTop}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
-                    <div class="tv-axis-line target" style="flex: 1;"></div>
-                    <div class="tv-axis-pill target">${t.tp || t.exit}</div>
-                </div>
-
-                <!-- ENTRY PRICE TAG -->
-                <div class="tv-axis-tag" style="top: ${entryTop}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
-                    <div class="tv-axis-line entry" style="flex: 1;"></div>
-                    <div class="tv-axis-pill entry">${t.entry}</div>
-                </div>
-
-                <!-- STOP LOSS PRICE TAG -->
-                <div class="tv-axis-tag" style="top: ${stopBottom}px; width: calc(100% - ${toolLeft} - ${toolWidth}); left: calc(${toolLeft} + ${toolWidth});">
-                    <div class="tv-axis-line stop" style="flex: 1;"></div>
-                    <div class="tv-axis-pill stop">${t.sl}</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. MINIMALIST PROFESSIONAL AUDIT STRIP (CLEAN & SLEEK) -->
+        <!-- MINIMALIST PROFESSIONAL AUDIT STRIP -->
         <div class="tv-exec-strip">
             <div class="tv-exec-item">
                 <span class="tv-exec-label">Execution Setup</span>

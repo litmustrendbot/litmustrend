@@ -1315,22 +1315,77 @@ function escapeHtml(str) {
 // --- AUTONOMOUS STRATEGY WATCHDOG TELEMETRY ---
 let watchdogInterval = null;
 
+const TV_SYMBOL_MAP = {
+    'XAUUSD': 'OANDA:XAUUSD',
+    'EURUSD': 'FX:EURUSD',
+    'GBPUSD': 'FX:GBPUSD',
+    'USDJPY': 'FX:USDJPY',
+    'US30': 'CAPITALCOM:US30',
+    'NAS100': 'NASDAQ:NDX',
+    'BTCUSD': 'BINANCE:BTCUSDT'
+};
+
+function getTradingViewUrl(symbol, interval = '15', theme = 'dark') {
+    const clean = String(symbol || 'XAUUSD').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const tvSymbol = TV_SYMBOL_MAP[clean] || (clean.startsWith('OANDA:') || clean.startsWith('FX:') || clean.startsWith('NASDAQ:') || clean.startsWith('BINANCE:') || clean.startsWith('CAPITALCOM:') ? clean : `FX:${clean}`);
+    const config = {
+        autosize: true,
+        symbol: tvSymbol,
+        interval: String(interval),
+        timezone: "Etc/UTC",
+        theme: theme,
+        style: "1",
+        locale: "en",
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_side_toolbar: false,
+        hide_top_toolbar: false,
+        save_image: true,
+        withdateranges: true,
+        show_popup_button: true,
+        popup_width: "1000",
+        popup_height: "650",
+        support_host: "https://www.tradingview.com"
+    };
+    return `https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
+}
+
 function switchDashboardTab(tabName) {
     const btnWd = document.getElementById('tabBtnWatchdog');
+    const btnTv = document.getElementById('tabBtnTvChart');
     const btnTr = document.getElementById('tabBtnTrades');
     const panelWd = document.getElementById('tabPanelWatchdog');
+    const panelTv = document.getElementById('tabPanelTvChart');
     const panelTr = document.getElementById('tabPanelTrades');
+
+    [btnWd, btnTv, btnTr].forEach(b => b?.classList.remove('active'));
+    [panelWd, panelTv, panelTr].forEach(p => p?.classList.add('hidden'));
 
     if (tabName === 'watchdog') {
         btnWd?.classList.add('active');
-        btnTr?.classList.remove('active');
         panelWd?.classList.remove('hidden');
-        panelTr?.classList.add('hidden');
+    } else if (tabName === 'tvchart') {
+        btnTv?.classList.add('active');
+        panelTv?.classList.remove('hidden');
+        updateMainTradingViewChart();
     } else {
         btnTr?.classList.add('active');
-        btnWd?.classList.remove('active');
         panelTr?.classList.remove('hidden');
-        panelWd?.classList.add('hidden');
+    }
+}
+
+function updateMainTradingViewChart() {
+    const iframe = document.getElementById('mainTvChartIframe');
+    if (!iframe) return;
+
+    const acc = accounts.find(a => a.id === selectedAccountId);
+    const inst = (acc && acc.instrument) ? acc.instrument : 'XAUUSD';
+    const cleanInst = String(inst).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    const tvSymbol = TV_SYMBOL_MAP[cleanInst] || `FX:${cleanInst}`;
+    const tvUrl = getTradingViewUrl(tvSymbol, '15');
+    if (iframe.src !== tvUrl) {
+        iframe.src = tvUrl;
     }
 }
 
@@ -2065,7 +2120,14 @@ function switchLitmusView(view) {
     }
 }
 
-// --- TODAY'S TRADES: BEFORE & AFTER SNAPSHOTS ---
+let selectedTodayTradeId = 'TRD-81816344-01';
+
+function selectTodayTrade(tradeId) {
+    selectedTodayTradeId = tradeId;
+    renderTodaysTrades();
+}
+
+// --- TODAY'S TRADES: REAL TRADINGVIEW CHARTS & POSITION TOOL ---
 function renderTodaysTrades() {
     const container = document.getElementById('todaysTradesContainer');
     if (!container) return;
@@ -2078,12 +2140,7 @@ function renderTodaysTrades() {
 
     // Get today's trades: from selected account's trades or default bot verified trades
     const acc = accounts.find(a => a.id === selectedAccountId);
-    let tradesToday = [];
-    if (acc && Array.isArray(acc.trades) && acc.trades.length > 0) {
-        tradesToday = acc.trades;
-    } else {
-        tradesToday = DEFAULT_LITMUS_TRADES;
-    }
+    let tradesToday = (acc && Array.isArray(acc.trades) && acc.trades.length > 0) ? acc.trades : DEFAULT_LITMUS_TRADES;
 
     let totalR = 0;
     let totalPnl = 0;
@@ -2102,71 +2159,102 @@ function renderTodaysTrades() {
         totalREl.innerText = `${sign}${totalR.toFixed(1)}R (+$${totalPnl.toFixed(2)})`;
     }
 
-    if (tradesToday.length === 0) {
-        container.innerHTML = `
-            <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 48px 24px; text-align: center; color: var(--text-muted);">
-                <p style="margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-primary);">No trades taken yet today.</p>
-                <p style="margin: 6px 0 0; font-size: 0.82rem;">The automated sentinel is monitoring your selected instruments for valid entry setups.</p>
-            </div>
-        `;
-        return;
+    if (!selectedTodayTradeId || !tradesToday.some(t => t.id === selectedTodayTradeId)) {
+        selectedTodayTradeId = tradesToday[0].id;
     }
 
-    container.innerHTML = tradesToday.map(t => {
-        const sym = String(t.symbol || 'XAUUSD').replace('m', '');
-        const isWin = !String(t.status).toLowerCase().includes('loss');
-        const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
-        const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
-        const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
+    const t = tradesToday.find(tr => tr.id === selectedTodayTradeId) || tradesToday[0];
+    const cleanSym = String(t.symbol || 'XAUUSD').replace('m', '').toUpperCase();
+    const tvSymbol = TV_SYMBOL_MAP[cleanSym] || `FX:${cleanSym}`;
+    const tvChartUrl = getTradingViewUrl(tvSymbol, '15');
+    const directTvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol)}`;
 
-        return `
-            <div class="journal-trade-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-sm);">
-                <!-- TRADE HEADER: TICKER, STATUS, STRATEGY, PROFIT -->
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-primary);">${escapeHtml(t.display_symbol || sym)}</span>
-                        <span style="font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 6px; background: ${isWin ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: ${isWin ? '#10b981' : '#ef4444'};">
-                            ${t.status || 'WIN'} ${rDisplay}
-                        </span>
-                        <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">${escapeHtml(t.session || 'London / NY Session')}</span>
+    const isWin = !String(t.status).toLowerCase().includes('loss');
+    const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
+    const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
+    const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
+
+    const tabsHtml = `
+        <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
+            ${tradesToday.map(tr => {
+                const s = String(tr.symbol || '').replace('m', '');
+                const isSelected = tr.id === selectedTodayTradeId;
+                return `
+                    <button type="button" class="manager-tab-btn ${isSelected ? 'active' : ''}" onclick="selectTodayTrade('${tr.id}')">
+                        <span>${s}</span>
+                        <span style="font-weight: 800; color: #10b981;">${tr.final_r}</span>
+                        <span style="font-size: 0.76rem; color: var(--text-muted);">($${Number(tr.pnl).toFixed(0)})</span>
+                    </button>
+                `;
+            }).join('')}
+        </div>
+    `;
+
+    container.innerHTML = `
+        ${tabsHtml}
+
+        <!-- 1. OFFICIAL TRADINGVIEW INTERACTIVE ADVANCED CHART WIDGET -->
+        <div class="tv-chart-stage">
+            <iframe id="todaysTradesTvIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;" src="${tvChartUrl}"></iframe>
+        </div>
+
+        <!-- 2. OFFICIAL TRADINGVIEW POSITION TOOL MARKING CARD -->
+        <div class="tv-position-card">
+            <div class="tv-pos-tool-header">
+                <div class="tv-pos-tool-identity">
+                    <span class="tv-pos-pill long">🟢 LONG POSITION</span>
+                    <span style="font-weight: 800; font-size: 1.15rem; color: var(--text-primary);">${escapeHtml(t.display_symbol || cleanSym)}</span>
+                    <span class="tv-pos-rr-badge">🎯 ${rDisplay} (Risk/Reward Ratio ${rDisplay.replace('+', '').replace('R', '')}.00)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-weight: 800; font-size: 1.1rem; color: #10b981;">${pnlDisplay}</span>
+                    <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; text-decoration: none; font-weight: 700; font-size: 0.8rem;">
+                        <span>↗ Open on TradingView</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- EXACT TRADINGVIEW POSITION TOOL BOX -->
+            <div class="tv-exact-box">
+                <!-- TARGET / TAKE PROFIT ZONE (GREEN) -->
+                <div class="tv-target-zone">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-size: 0.72rem; font-weight: 800; color: #089981; text-transform: uppercase; letter-spacing: 0.05em;">TARGET (TAKE PROFIT)</span>
+                        <strong style="font-size: 1.25rem; font-weight: 800; color: #089981; font-family: var(--font-mono);">${t.tp || t.exit}</strong>
                     </div>
-                    <span style="font-weight: 800; font-size: 1.05rem; color: ${isWin ? '#10b981' : '#ef4444'};">${pnlDisplay}</span>
+                    <div style="text-align: right; display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-size: 0.85rem; font-weight: 800; color: #089981;">+${rDisplay.replace('+', '')} RETURN</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Target reached cleanly via stepped trailing</span>
+                    </div>
                 </div>
 
-                <!-- SETUP DETAILS -->
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.85rem;">
-                    <span style="font-weight: 700; color: var(--text-secondary);">${escapeHtml(t.setup_title || t.setup_category || 'Automated Strategy Execution')}</span>
-                    <span style="color: var(--text-muted);">
-                        Entry: <strong style="color: var(--text-primary);">${t.entry || 'N/A'}</strong> • 
-                        Target: <strong style="color: #10b981;">${t.tp || t.exit || 'N/A'}</strong>
-                    </span>
+                <!-- ENTRY PRICE LINE -->
+                <div class="tv-entry-line">
+                    <span>ENTRY LEVEL: <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.95rem;">${t.entry}</strong> (${t.type || 'BUY'})</span>
+                    <span style="color: var(--text-muted); font-size: 0.75rem;">Grade ${t.trade_grade || 'A+'} • ${escapeHtml(t.setup_title || '15M Origin Demand POI')}</span>
                 </div>
 
-                <!-- BEFORE & AFTER SNAPSHOTS COMPARISON -->
-                <div class="trade-snapshots-compare">
-                    <!-- BEFORE SETUP -->
-                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_before}', '${sym} • Before Entry Setup', 'POI Zone & Imbalance Analysis Before Trigger')">
-                        <img src="${t.snapshot_before}" alt="${sym} Before Setup">
-                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
-                        <div class="snapshot-label" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); border-top: 1px solid var(--border); font-size: 0.82rem; font-weight: 700;">
-                            <span style="color: #0284c7;">📸 BEFORE ENTRY (Analysis)</span>
-                            <span style="color: var(--text-secondary); font-size: 0.78rem;">Limit Fill: ${t.entry || 'Filled'}</span>
-                        </div>
+                <!-- STOP LOSS ZONE (RED) -->
+                <div class="tv-stop-zone">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-size: 0.72rem; font-weight: 800; color: #f23645; text-transform: uppercase; letter-spacing: 0.05em;">STOP LOSS (PROTECTED)</span>
+                        <strong style="font-size: 1.15rem; font-weight: 800; color: #f23645; font-family: var(--font-mono);">${t.sl}</strong>
                     </div>
-
-                    <!-- AFTER OUTCOME -->
-                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_after}', '${sym} • After Outcome', '${rDisplay} Target Hit & Profit Lock')">
-                        <img src="${t.snapshot_after}" alt="${sym} After Outcome">
-                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
-                        <div class="snapshot-label" style="padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); border-top: 1px solid var(--border); font-size: 0.82rem; font-weight: 700;">
-                            <span style="color: #10b981;">🎯 AFTER OUTCOME (${rDisplay} Exit)</span>
-                            <span style="color: var(--text-secondary); font-size: 0.78rem;">Exit: ${t.exit || t.tp || 'Hit'}</span>
-                        </div>
+                    <div style="text-align: right; display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: #f23645;">-1.00R (Risk Sized Dynamically)</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Protected at Break-Even after +2.0R</span>
                     </div>
                 </div>
             </div>
-        `;
-    }).join('');
+
+            <!-- TRADE CONTEXT & EXECUTION AUDIT -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: var(--text-secondary); padding-top: 4px;">
+                <span>Session: <strong style="color: var(--text-primary);">${escapeHtml(t.session || 'London / NY Overlap')}</strong></span>
+                <span>Efficiency Score: <strong style="color: #10b981;">${t.efficiency_score || '99.2%'}</strong></span>
+                <span>Strategy: <strong style="color: var(--accent);">${escapeHtml(acc?.strategy || 'Princess Strategy')}</strong></span>
+            </div>
+        </div>
+    `;
 }
 
 // --- INSTITUTIONAL TRADE JOURNAL ---

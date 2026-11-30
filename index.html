@@ -216,9 +216,21 @@
                     <button type="button" id="tabBtnWatchdog" class="dash-tab-btn active" onclick="switchDashboardTab('watchdog')">
                         <span class="live-beacon"></span> Live Strategy Watchdog
                     </button>
+                    <button type="button" id="tabBtnTvChart" class="dash-tab-btn" onclick="switchDashboardTab('tvchart')">
+                        <span class="live-beacon" style="background: #38bdf8;"></span> Live TradingView Chart
+                    </button>
                     <button type="button" id="tabBtnTrades" class="dash-tab-btn" onclick="switchDashboardTab('trades')">
                         Executed Trades History (<span id="tableTradesCount">0</span>)
                     </button>
+                </div>
+
+                <!-- TAB: LIVE TRADINGVIEW ADVANCED CHART -->
+                <div id="tabPanelTvChart" class="dash-tab-panel hidden">
+                    <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
+                        <div class="tv-chart-stage" style="height: 600px;">
+                            <iframe id="mainTvChartIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;"></iframe>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- TAB 1: AUTONOMOUS STRATEGY WATCHDOG PANEL -->

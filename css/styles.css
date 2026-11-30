@@ -4113,6 +4113,119 @@ body.dark-theme .table-best-badge {
     font-family: var(--font-mono);
 }
 
+/* ====================================================================
+   TRADINGVIEW POSITION TOOL & INTERACTIVE CHART
+   ==================================================================== */
+.tv-chart-stage {
+    width: 100%;
+    height: 580px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #060709;
+    position: relative;
+    box-shadow: var(--shadow-sm);
+}
+
+.tv-position-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+}
+
+.tv-pos-tool-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.tv-pos-tool-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tv-pos-pill {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.tv-pos-pill.long {
+    background: rgba(8, 153, 129, 0.15);
+    color: #089981;
+    border: 1px solid rgba(8, 153, 129, 0.3);
+}
+
+.tv-pos-pill.short {
+    background: rgba(242, 54, 69, 0.15);
+    color: #f23645;
+    border: 1px solid rgba(242, 54, 69, 0.3);
+}
+
+.tv-pos-rr-badge {
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--accent);
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+/* TradingView Exact Visual Box */
+.tv-exact-box {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+}
+
+.tv-target-zone {
+    background: rgba(8, 153, 129, 0.12);
+    border-bottom: 2px solid #089981;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tv-entry-line {
+    background: #0f172a;
+    color: #38bdf8;
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 800;
+    border-bottom: 2px solid #f23645;
+}
+
+.tv-stop-zone {
+    background: rgba(242, 54, 69, 0.12);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 /* Before & After Comparison Grid */
 .trade-snapshots-compare {
     display: grid;

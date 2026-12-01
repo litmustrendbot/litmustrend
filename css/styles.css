@@ -4118,11 +4118,12 @@ body.dark-theme .table-best-badge {
    ==================================================================== */
 .todays-clean-header {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 14px;
-    padding: 4px 2px 6px;
+    gap: 16px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--border);
 }
 
 .todays-clean-title-group {
@@ -4132,7 +4133,7 @@ body.dark-theme .table-best-badge {
 }
 
 .todays-clean-title {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--text-primary);
@@ -4143,7 +4144,7 @@ body.dark-theme .table-best-badge {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 500;
     color: var(--text-muted);
     margin-top: 2px;
@@ -4153,27 +4154,28 @@ body.dark-theme .table-best-badge {
 .todays-clean-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    background: var(--bg-surface-secondary);
-    padding: 4px;
-    border-radius: 12px;
-    border: 1px solid var(--border-subtle);
+    gap: 22px;
+    background: transparent;
+    padding: 0;
+    border: none;
+    margin-bottom: -13px;
 }
 
 .todays-pair-tab {
     border: none;
+    border-bottom: 2px solid transparent;
     background: transparent;
-    color: var(--text-secondary);
+    color: var(--text-muted);
     font-family: var(--font-main);
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 9px;
+    padding: 8px 2px 12px;
+    border-radius: 0;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    gap: 6px;
+    transition: color 0.16s ease, border-color 0.16s ease;
 }
 
 .todays-pair-tab:hover {
@@ -4181,10 +4183,11 @@ body.dark-theme .table-best-badge {
 }
 
 .todays-pair-tab.active {
-    background: var(--bg-surface);
+    background: transparent;
     color: var(--text-primary);
     font-weight: 700;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    border-bottom-color: var(--text-primary);
+    box-shadow: none;
 }
 
 .todays-pair-tab-r {

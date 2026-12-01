@@ -256,25 +256,6 @@
             ctx.lineTo(padLeft + plotW, entryY);
             ctx.stroke();
             ctx.setLineDash([]);
-
-            // Subtle R:R Pill tucked cleanly inside top-right of profit zone
-            const rrText = `1 : ${Number(data.rr).toFixed(1)}`;
-            ctx.font = '700 10.5px "JetBrains Mono", monospace';
-            const rrW = ctx.measureText(rrText).width + 14;
-            const rrX = endX - rrW - 8;
-            const rrY = tpY + 8;
-            if (boxW > rrW + 16 && (entryY - tpY) > 34) {
-                ctx.fillStyle = colors.isDark ? 'rgba(15, 20, 32, 0.85)' : 'rgba(255, 255, 255, 0.92)';
-                roundRect(ctx, rrX, rrY, rrW, 20, 6);
-                ctx.fill();
-                ctx.strokeStyle = colors.profitStroke;
-                ctx.lineWidth = 1;
-                ctx.stroke();
-                ctx.fillStyle = colors.bull;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(rrText, rrX + rrW / 2, rrY + 10.5);
-            }
         }
 
         // 5. Candlesticks (crisp 1px wicks + subtly rounded bodies)

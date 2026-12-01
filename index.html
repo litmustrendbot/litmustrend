@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LitmusTrend Bot</title>
     <link rel="icon" type="image/png" href="assets/litmus_logo.png?v=3.9">
-    <link rel="stylesheet" href="css/styles.css?v=6.0">
+    <link rel="stylesheet" href="css/styles.css?v=6.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -603,11 +603,11 @@
             </div>
 
             <!-- ==============================================================
-                 3. TODAY'S TRADES (BEFORE & AFTER SNAPSHOTS)
+                 3. TODAY'S TRADES (APPLE-STYLE NATIVE CHART STAGE)
                  ============================================================== -->
             <div id="socialStudioView" class="studio-viewport hidden">
-                <div class="studio-header-card" style="padding: 16px 20px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="todays-clean-header">
+                    <div class="todays-clean-title-group">
                         <button class="btn-icon btn-viewport-toggle" title="Toggle Sidebar (Ctrl+B)" onclick="toggleSidebarCollapse()" aria-label="Toggle Sidebar">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -615,20 +615,21 @@
                                 <path d="m14 9 3 3-3 3"></path>
                             </svg>
                         </button>
-                        <h2 class="studio-main-title" style="font-size: 1.25rem;">
-                            <span>📸 Today's Trades</span>
-                        </h2>
+                        <div>
+                            <h2 class="todays-clean-title">Today's Trades</h2>
+                            <div class="todays-clean-subtitle">
+                                <span id="todaysTradesDate"></span>
+                                <span aria-hidden="true">·</span>
+                                <span id="todaysTradesCount">3 Trades</span>
+                                <span aria-hidden="true">·</span>
+                                <span id="todaysTradesTotalR" class="text-green" style="font-weight: 700;">+39.0R (+$390.00)</span>
+                            </div>
+                        </div>
                     </div>
-
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                        <span id="todaysTradesDate" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;"></span>
-                        <span id="todaysTradesCount" class="journal-grade-pill" style="font-weight: 700;">2 Trades Today</span>
-                        <span id="todaysTradesTotalR" class="text-green" style="font-weight: 800; font-size: 0.95rem;">+27.0R Net Return</span>
-                    </div>
+                    <div id="todaysTradesTabsSlot" class="todays-clean-tabs"></div>
                 </div>
 
-                <!-- TODAY'S TRADES LIST (BEFORE & AFTER COMPARISONS) -->
-                <div id="todaysTradesContainer" style="display: flex; flex-direction: column; gap: 20px; margin-top: 18px;">
+                <div id="todaysTradesContainer" style="margin-top: 14px;">
                     <!-- Populated dynamically via renderTodaysTrades() -->
                 </div>
             </div>
@@ -791,7 +792,7 @@
     <script src="js/brokers_data.js?v=2.0"></script>
     <script src="js/strategy_data.js?v=5.0"></script>
     <script src="js/trade_candles.js?v=1.0"></script>
-    <script src="js/apple_chart.js?v=1.0"></script>
-    <script src="js/app.js?v=6.0"></script>
+    <script src="js/apple_chart.js?v=1.1"></script>
+    <script src="js/app.js?v=6.1"></script>
 </body>
 </html>

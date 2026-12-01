@@ -4116,12 +4116,90 @@ body.dark-theme .table-best-badge {
 /* ====================================================================
    APPLE-GRADE NATIVE TRADE CHART & REPLAY UI
    ==================================================================== */
+.todays-clean-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 4px 2px 6px;
+}
+
+.todays-clean-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.todays-clean-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    line-height: 1.15;
+}
+
+.todays-clean-subtitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+.todays-clean-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-surface-secondary);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+}
+
+.todays-pair-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.todays-pair-tab:hover {
+    color: var(--text-primary);
+}
+
+.todays-pair-tab.active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.todays-pair-tab-r {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--green);
+}
+
 .apple-chart-card {
     background: var(--bg-surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 22px;
     overflow: hidden;
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
     display: flex;
     flex-direction: column;
 }
@@ -4132,44 +4210,36 @@ body.dark-theme .table-best-badge {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-subtle);
+    padding: 18px 24px 14px;
 }
 
 .apple-chart-identity {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    align-items: baseline;
+    gap: 12px;
     flex-wrap: wrap;
 }
 
 .apple-pair-title {
-    font-size: 1.05rem;
+    font-size: 1.2rem;
     font-weight: 800;
     color: var(--text-primary);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
 }
 
 .apple-tf-pill {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
     font-family: var(--font-mono);
-    color: var(--text-secondary);
-    background: var(--bg-surface-secondary);
-    padding: 3px 8px;
-    border-radius: 6px;
+    color: var(--text-muted);
 }
 
-.apple-return-pill {
-    font-size: 0.78rem;
-    font-weight: 800;
+.apple-return-inline {
+    font-size: 0.92rem;
+    font-weight: 700;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     color: var(--green);
-    background: var(--green-bg);
-    border: 1px solid var(--green-border);
-    padding: 3px 10px;
-    border-radius: 999px;
 }
 
 .apple-chart-actions {
@@ -4185,7 +4255,6 @@ body.dark-theme .table-best-badge {
     background: var(--bg-surface-secondary);
     padding: 3px;
     border-radius: 10px;
-    border: 1px solid var(--border-subtle);
 }
 
 .apple-seg-btn {
@@ -4216,20 +4285,21 @@ body.dark-theme .table-best-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 13px;
+    padding: 6px 12px;
     border-radius: 9px;
     border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text-primary);
+    background: transparent;
+    color: var(--text-secondary);
     font-family: var(--font-main);
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .apple-export-btn:hover {
-    border-color: var(--accent);
+    color: var(--text-primary);
+    border-color: var(--text-muted);
     background: var(--bg-surface-secondary);
 }
 
@@ -4238,12 +4308,11 @@ body.dark-theme .table-best-badge {
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    padding: 8px 20px;
+    padding: 0 24px 10px;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-    border-bottom: 1px solid var(--border-subtle);
 }
 
 .apple-ohlc-bar .ohlc-time {
@@ -4253,7 +4322,7 @@ body.dark-theme .table-best-badge {
 
 .apple-canvas-wrap {
     width: 100%;
-    height: 460px;
+    height: clamp(440px, 64vh, 620px);
     position: relative;
     cursor: crosshair;
     background: var(--bg-surface);
@@ -4265,11 +4334,37 @@ body.dark-theme .table-best-badge {
     height: 100%;
 }
 
+.apple-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 24px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.apple-footer-metrics {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.apple-footer-metrics span strong {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
 .apple-replay-bar {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 20px;
+    padding: 10px 24px;
     border-top: 1px solid var(--border-subtle);
     background: var(--bg-surface-secondary);
 }

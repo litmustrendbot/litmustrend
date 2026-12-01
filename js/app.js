@@ -2197,7 +2197,7 @@ function renderTodaysTrades() {
     });
 
     const countEl = document.getElementById('todaysTradesCount');
-    if (countEl) countEl.innerText = `${tradesToday.length} Trade${tradesToday.length === 1 ? '' : 's'} Today`;
+    if (countEl) countEl.innerText = `${tradesToday.length} trade${tradesToday.length === 1 ? '' : 's'}`;
 
     const totalREl = document.getElementById('todaysTradesTotalR');
     if (totalREl) {
@@ -2213,39 +2213,34 @@ function renderTodaysTrades() {
     const cleanSym = String(t.symbol || 'XAUUSD').replace('m', '').toUpperCase();
     const isWin = !String(t.status).toLowerCase().includes('loss');
     const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
-    const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
+    const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)}`;
     const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
     const rRatio = String(rDisplay).replace('+', '').replace('R', '');
 
     const candleMap = window.LITMUS_TRADE_CANDLES || {};
     const candleData = candleMap[t.id] || candleMap['TRD-81816344-01'];
 
-    const tabsHtml = `
-        <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;" role="tablist" aria-label="Today's executed trades">
-            ${tradesToday.map(tr => {
-                const s = String(tr.symbol || '').replace('m', '');
-                const isSelected = tr.id === selectedTodayTradeId;
-                return `
-                    <button type="button" role="tab" aria-selected="${isSelected ? 'true' : 'false'}" class="manager-tab-btn ${isSelected ? 'active' : ''}" onclick="selectTodayTrade('${tr.id}')">
-                        <span>${s}</span>
-                        <span style="font-weight: 800; color: var(--green);">${tr.final_r}</span>
-                        <span style="font-size: 0.76rem; color: var(--text-muted);">($${Number(tr.pnl).toFixed(0)})</span>
-                    </button>
-                `;
-            }).join('')}
-        </div>
-    `;
+    const tabsSlot = document.getElementById('todaysTradesTabsSlot');
+    if (tabsSlot) {
+        tabsSlot.innerHTML = tradesToday.map(tr => {
+            const s = String(tr.symbol || '').replace('m', '');
+            const isSelected = tr.id === selectedTodayTradeId;
+            return `
+                <button type="button" role="tab" aria-selected="${isSelected ? 'true' : 'false'}" class="todays-pair-tab ${isSelected ? 'active' : ''}" onclick="selectTodayTrade('${tr.id}')">
+                    <span>${s}</span>
+                    <span class="todays-pair-tab-r">${tr.final_r}</span>
+                </button>
+            `;
+        }).join('');
+    }
 
     container.innerHTML = `
-        ${tabsHtml}
-
-        <!-- NATIVE RETINA CHART CARD -->
         <div class="apple-chart-card">
             <div class="apple-chart-topbar">
                 <div class="apple-chart-identity">
-                    <span class="apple-pair-title">${escapeHtml(t.display_symbol || cleanSym)}</span>
+                    <span class="apple-pair-title">${escapeHtml(cleanSym)}</span>
                     <span class="apple-tf-pill">15M</span>
-                    <span class="apple-return-pill">${rDisplay} · ${pnlDisplay}</span>
+                    <span class="apple-return-inline">${rDisplay} · ${pnlDisplay}</span>
                 </div>
 
                 <div class="apple-chart-actions">
@@ -2255,20 +2250,18 @@ function renderTodaysTrades() {
                         <button type="button" role="tab" data-mode="replay" aria-selected="${todaysTradeViewMode === 'replay' ? 'true' : 'false'}" class="apple-seg-btn ${todaysTradeViewMode === 'replay' ? 'active' : ''}" onclick="setTodayTradeViewMode('replay')">Replay</button>
                     </div>
 
-                    <button type="button" class="apple-export-btn" onclick="window.LitmusAppleChart?.exportPng()" title="Download 2x Retina PNG Card">
+                    <button type="button" class="apple-export-btn" onclick="window.LitmusAppleChart?.exportPng()" title="Download 2x Retina PNG">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="7 10 12 15 17 10"></polyline>
                             <line x1="12" y1="15" x2="12" y2="3"></line>
                         </svg>
-                        <span>Export PNG</span>
+                        <span>Export</span>
                     </button>
                 </div>
             </div>
 
-            <div id="appleChartOhlcReadout" class="apple-ohlc-bar">
-                <span>Loading market data...</span>
-            </div>
+            <div id="appleChartOhlcReadout" class="apple-ohlc-bar"></div>
 
             <div class="apple-canvas-wrap">
                 <canvas id="appleTradeCanvas" aria-label="${escapeHtml(cleanSym)} 15M trade execution chart"></canvas>
@@ -2279,40 +2272,15 @@ function renderTodaysTrades() {
                 <input type="range" id="appleReplaySlider" class="apple-replay-slider" min="8" max="55" value="24" aria-label="Trade replay candle scrubber" oninput="window.LitmusAppleChart?.scrubReplay(this.value)">
                 <span id="appleReplayLabel" class="apple-replay-label">24 / 55</span>
             </div>
-        </div>
 
-        <!-- MINIMALIST AUDIT STRIP -->
-        <div class="tv-exec-strip">
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Setup</span>
-                <span class="tv-exec-value" style="color: var(--green); display: flex; align-items: center; gap: 6px;">
-                    <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green);"></span>
-                    ${escapeHtml(t.type || 'BUY')} · ${escapeHtml(t.setup_category || '15M POI')}
-                </span>
-            </div>
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Entry</span>
-                <span class="tv-exec-value" style="color: #0284c7;">${t.entry}</span>
-            </div>
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Target</span>
-                <span class="tv-exec-value" style="color: var(--green);">${t.tp || t.exit} (${rDisplay})</span>
-            </div>
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Stop Loss</span>
-                <span class="tv-exec-value" style="color: var(--red);">${t.sl} (-1.0R)</span>
-            </div>
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Risk : Reward</span>
-                <span class="tv-exec-value">1 : ${rRatio}</span>
-            </div>
-            <div class="tv-exec-item">
-                <span class="tv-exec-label">Session</span>
-                <span class="tv-exec-value" style="font-family: var(--font-main);">${escapeHtml(t.session || 'London / NY')}</span>
-            </div>
-            <div class="tv-exec-item" style="text-align: right;">
-                <span class="tv-exec-label">Net Return</span>
-                <span class="tv-exec-value" style="color: var(--green); font-size: 1.05rem;">${pnlDisplay}</span>
+            <div class="apple-card-footer">
+                <div class="apple-footer-metrics">
+                    <span>Entry <strong style="color:#0284c7;">${t.entry}</strong></span>
+                    <span>Stop <strong style="color:var(--red);">${t.sl}</strong></span>
+                    <span>Target <strong style="color:var(--green);">${t.tp || t.exit}</strong></span>
+                    <span>R:R <strong>1:${rRatio}</strong></span>
+                </div>
+                <span>${escapeHtml(t.session || 'London / NY')}</span>
             </div>
         </div>
     `;

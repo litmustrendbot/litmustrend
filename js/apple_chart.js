@@ -209,7 +209,7 @@
             ctx.fillRect(poiX, poiTopY, poiEndX - poiX, poiBotY - poiTopY);
         }
 
-        // 4. Coordinate-Locked Position Tool (Profit & Risk Zones)
+        // 4. Coordinate-Locked Position Tool (Profit & Risk Zones with Apple-style gradients)
         const showPositionTool = candles.length > entryIdx;
         if (showPositionTool) {
             const startX = idxToX(entryIdx);
@@ -223,21 +223,25 @@
             const entryY = priceToY(data.entry);
             const slY = priceToY(data.sl);
 
-            // Profit Zone (Green)
-            ctx.fillStyle = colors.profitFill;
+            // Profit Zone (Soft Apple Stocks Emerald Gradient)
+            const profitGrad = ctx.createLinearGradient(0, tpY, 0, entryY);
+            profitGrad.addColorStop(0, colors.isDark ? 'rgba(34, 197, 94, 0.20)' : 'rgba(22, 163, 74, 0.14)');
+            profitGrad.addColorStop(1, colors.isDark ? 'rgba(34, 197, 94, 0.03)' : 'rgba(22, 163, 74, 0.02)');
+            ctx.fillStyle = profitGrad;
             ctx.fillRect(startX, tpY, boxW, entryY - tpY);
+
             ctx.strokeStyle = colors.profitStroke;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.25;
             ctx.beginPath();
             ctx.moveTo(startX, tpY);
             ctx.lineTo(endX, tpY);
             ctx.stroke();
 
-            // Risk Zone (Red)
+            // Risk Zone (Subtle Rose Fill)
             ctx.fillStyle = colors.riskFill;
             ctx.fillRect(startX, entryY, boxW, slY - entryY);
             ctx.strokeStyle = colors.riskStroke;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.25;
             ctx.beginPath();
             ctx.moveTo(startX, slY);
             ctx.lineTo(endX, slY);
@@ -245,27 +249,32 @@
 
             // Entry Horizontal Line
             ctx.strokeStyle = colors.entryLine;
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([4, 4]);
             ctx.beginPath();
             ctx.moveTo(startX, entryY);
             ctx.lineTo(padLeft + plotW, entryY);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // R:R Pill centered on Position Box
-            const rrText = `1 : ${Number(data.rr).toFixed(1)} R:R`;
+            // Subtle R:R Pill tucked cleanly inside top-right of profit zone
+            const rrText = `1 : ${Number(data.rr).toFixed(1)}`;
             ctx.font = '700 10.5px "JetBrains Mono", monospace';
-            const rrW = ctx.measureText(rrText).width + 16;
-            const rrX = startX + (boxW - rrW) / 2;
-            const rrY = entryY - 11;
-            ctx.fillStyle = colors.pillBg;
-            roundRect(ctx, rrX, rrY, rrW, 22, 6);
-            ctx.fill();
-            ctx.fillStyle = colors.pillText;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(rrText, rrX + rrW / 2, entryY);
+            const rrW = ctx.measureText(rrText).width + 14;
+            const rrX = endX - rrW - 8;
+            const rrY = tpY + 8;
+            if (boxW > rrW + 16 && (entryY - tpY) > 34) {
+                ctx.fillStyle = colors.isDark ? 'rgba(15, 20, 32, 0.85)' : 'rgba(255, 255, 255, 0.92)';
+                roundRect(ctx, rrX, rrY, rrW, 20, 6);
+                ctx.fill();
+                ctx.strokeStyle = colors.profitStroke;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.fillStyle = colors.bull;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(rrText, rrX + rrW / 2, rrY + 10.5);
+            }
         }
 
         // 5. Candlesticks (crisp 1px wicks + subtly rounded bodies)
@@ -294,28 +303,27 @@
             ctx.fill();
         });
 
-        // 6. Execution Milestone Markers (Entry, Break-Even, Target Hit)
-        const drawMilestone = (idx, price, label, bgColor) => {
+        // 6. Clean Non-Overlapping Milestone Markers (Entry, Break-Even dot, Target Hit)
+        const drawDot = (idx, price, color) => {
             if (idx == null || idx >= candles.length) return;
             const mx = idxToX(idx);
             const my = priceToY(price);
-
-            // Outer ring
             ctx.fillStyle = colors.bg;
             ctx.beginPath();
-            ctx.arc(mx, my, 5.5, 0, Math.PI * 2);
+            ctx.arc(mx, my, 5, 0, Math.PI * 2);
             ctx.fill();
-
-            ctx.fillStyle = bgColor;
+            ctx.fillStyle = color;
             ctx.beginPath();
-            ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+            ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
             ctx.fill();
+            return { mx, my };
+        };
 
-            // Clean pill label
+        const drawMilestonePill = (mx, anchorY, label, bgColor, placeAbove) => {
             ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
             const tw = ctx.measureText(label).width + 12;
             const lx = Math.min(padLeft + plotW - tw - 4, Math.max(padLeft + 4, mx - tw / 2));
-            const ly = price === data.tp ? my - 22 : my + 10;
+            const ly = placeAbove ? anchorY - 22 : anchorY + 8;
 
             ctx.fillStyle = bgColor;
             roundRect(ctx, lx, ly, tw, 18, 5);
@@ -328,19 +336,26 @@
         };
 
         if (showPositionTool) {
-            drawMilestone(data.entryIdx, data.entry, 'Entry', colors.entryLine);
+            const entryPt = drawDot(data.entryIdx, data.entry, colors.entryLine);
+            if (entryPt) {
+                // Place Entry label cleanly below the SL line so it never touches candles or BE
+                const slY = priceToY(data.sl);
+                drawMilestonePill(entryPt.mx, Math.max(entryPt.my, slY), 'Entry', colors.entryLine, false);
+            }
             if (data.beIdx && candles.length > data.beIdx) {
                 const bePrice = data.entry + (data.tp - data.entry) * (2.0 / data.rr);
-                drawMilestone(data.beIdx, bePrice, 'BE +2R', '#64748b');
+                drawDot(data.beIdx, bePrice, '#64748b');
             }
             if (candles.length > data.exitIdx) {
-                drawMilestone(data.exitIdx, data.tp, `TP +${Number(data.rr).toFixed(1)}R`, colors.bull);
+                const tpPt = drawDot(data.exitIdx, data.tp, colors.bull);
+                if (tpPt) {
+                    drawMilestonePill(tpPt.mx, tpPt.my, `TP +${Number(data.rr).toFixed(1)}R`, colors.bull, true);
+                }
             }
         }
 
-        // 7. Right-Axis Price Pills (TP, Entry, SL)
-        const drawAxisPill = (price, bgColor, textColor) => {
-            const y = priceToY(price);
+        // 7. Right-Axis Price Pills with Automatic Collision Spacing
+        const drawAxisPillAtY = (price, y, bgColor, textColor) => {
             const label = formatPrice(price, trade.symbol);
             ctx.font = '700 10.5px "JetBrains Mono", monospace';
             const pillX = padLeft + plotW + 4;
@@ -355,9 +370,16 @@
             ctx.fillText(label, pillX + pillW / 2, y + 0.5);
         };
 
-        drawAxisPill(data.tp, colors.bull, '#ffffff');
-        drawAxisPill(data.entry, colors.entryLine, '#ffffff');
-        drawAxisPill(data.sl, colors.bear, '#ffffff');
+        const tpAxisY = priceToY(data.tp);
+        const entryAxisY = priceToY(data.entry);
+        let slAxisY = priceToY(data.sl);
+        if (Math.abs(slAxisY - entryAxisY) < 23) {
+            slAxisY = entryAxisY + 23;
+        }
+
+        drawAxisPillAtY(data.tp, tpAxisY, colors.bull, '#ffffff');
+        drawAxisPillAtY(data.entry, entryAxisY, colors.entryLine, '#ffffff');
+        drawAxisPillAtY(data.sl, slAxisY, colors.bear, '#ffffff');
 
         // 8. Interactive Crosshair
         if (!options.forceFull && state.hoverIdx >= 0 && state.hoverIdx < candles.length) {
@@ -377,7 +399,7 @@
                 ctx.stroke();
 
                 const hp = yToPrice(state.hoverY);
-                drawAxisPill(hp, colors.pillBg, colors.pillText);
+                drawAxisPillAtY(hp, state.hoverY, colors.pillBg, colors.pillText);
             }
             ctx.setLineDash([]);
         }

@@ -252,6 +252,7 @@ function setTheme(theme, showToast = false) {
     document.body.classList.toggle('dark-theme', isDark);
     document.body.classList.toggle('light-theme', !isDark);
     localStorage.setItem('litmus_theme', theme);
+    window.LitmusAppleChart?.refreshTheme();
 
     if (showToast) {
         const toast = document.getElementById('themeToast');
@@ -1527,10 +1528,10 @@ const DEFAULT_LITMUS_TRADES = [
     "display_symbol": "XAUUSD (Gold)",
     "type": "BUY",
     "lots": 0.04,
-    "entry": 3650.77,
-    "sl": 3639.26,
-    "tp": 3693.35,
-    "exit": 3693.35,
+    "entry": 4265.94,
+    "sl": 4260.81,
+    "tp": 4327.62,
+    "exit": 4327.62,
     "final_r": "+12.0R",
     "pnl": 120.0,
     "status": "WIN",
@@ -1542,8 +1543,8 @@ const DEFAULT_LITMUS_TRADES = [
     "snapshot_after": "snapshots/XAUUSD_Trade_After_TV.png",
     "tv_screenshot_full": "snapshots/XAUUSD_TradingView_Official_Snapshot.png",
     "setup_title": "15M Origin Demand Mitigation & Confluence",
-    "setup_context": "Decisive bullish break of structure. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 3,650.77.",
-    "in_trade_story": "Limit filled cleanly at 3,650.77. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 3,693.35 target for a clean +12.0R return.",
+    "setup_context": "Decisive bullish break of structure. Early Asian sell-side liquidity swept directly into unmitigated 15M Demand POI at 4,265.94.",
+    "in_trade_story": "Limit filled cleanly at 4,265.94. At +2.0R, automated Break-Even rule shifted SL to entry. Price expanded into the 4,327.62 target for a clean +12.0R return.",
     "psychology": { "mindset_entry": "Calm, Patient & Disciplined", "tilt_level": "0% (Zero FOMO)" },
     "checklist": [
       { "rule": "HTF Trend / PWC Bias Bullish", "passed": true },
@@ -1560,9 +1561,9 @@ const DEFAULT_LITMUS_TRADES = [
     "type": "BUY",
     "lots": 0.05,
     "entry": 1.28450,
-    "sl": 1.28310,
+    "sl": 1.28272,
     "tp": 1.30500,
-    "exit": 1.30550,
+    "exit": 1.30500,
     "final_r": "+15.0R",
     "pnl": 150.0,
     "status": "WIN",
@@ -1590,10 +1591,10 @@ const DEFAULT_LITMUS_TRADES = [
     "display_symbol": "EURUSD (Euro)",
     "type": "BUY",
     "lots": 0.05,
-    "entry": 1.08720,
-    "sl": 1.08650,
-    "tp": 1.08950,
-    "exit": 1.08950,
+    "entry": 1.15349,
+    "sl": 1.15341,
+    "tp": 1.15441,
+    "exit": 1.15441,
     "final_r": "+12.0R",
     "pnl": 120.0,
     "status": "WIN",
@@ -1605,8 +1606,8 @@ const DEFAULT_LITMUS_TRADES = [
     "snapshot_after": "snapshots/EURUSD_TradingView_Official_Snapshot.png",
     "tv_screenshot_full": "snapshots/EURUSD_TradingView_Official_Snapshot.png",
     "setup_title": "15M Liquidity Sweep into Demand Reversal",
-    "setup_context": "Clean liquidity sweep below 1.08700 into unmitigated 15M demand with immediate strong impulse expansion.",
-    "in_trade_story": "Limit filled cleanly at 1.08720. Stop loss placed at 1.08650. Price expanded swiftly into 1.08950 target.",
+    "setup_context": "Clean liquidity sweep below 1.15350 into unmitigated 15M demand with immediate strong impulse expansion.",
+    "in_trade_story": "Limit filled cleanly at 1.15349. Stop loss placed at 1.15341. Price expanded swiftly into 1.15441 target.",
     "psychology": { "mindset_entry": "Calm, Patient & Disciplined", "tilt_level": "0% (Zero FOMO)" },
     "checklist": [
       { "rule": "HTF Trend / PWC Bias Bullish", "passed": true },
@@ -2153,34 +2154,20 @@ function switchLitmusView(view) {
 }
 
 let selectedTodayTradeId = 'TRD-81816344-01';
-let todaysTradeViewMode = 'how_it_went'; // 'how_it_went' (default TradingView screenshot), 'before', 'after', 'live'
-let isPositionOverlayVisible = true;
+let todaysTradeViewMode = 'outcome'; // 'setup' | 'outcome' | 'replay'
 
 function setTodayTradeViewMode(mode) {
     todaysTradeViewMode = mode;
-    renderTodaysTrades();
-}
-
-function toggleOnChartPositionTool() {
-    isPositionOverlayVisible = !isPositionOverlayVisible;
-    const overlay = document.getElementById('tvOnChartOverlay');
-    const btn = document.getElementById('btnToggleTvPositionTool');
-    if (overlay) {
-        if (isPositionOverlayVisible) {
-            overlay.classList.remove('hidden');
-        } else {
-            overlay.classList.add('hidden');
-        }
+    document.querySelectorAll('.apple-seg-btn').forEach(btn => {
+        const isMatch = btn.dataset.mode === mode;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+    const replayBar = document.getElementById('appleReplayBar');
+    if (replayBar) {
+        replayBar.classList.toggle('hidden', mode !== 'replay');
     }
-    if (btn) {
-        if (isPositionOverlayVisible) {
-            btn.classList.add('active');
-            btn.innerHTML = `<span>🎯 Position Tool: ON</span>`;
-        } else {
-            btn.classList.remove('active');
-            btn.innerHTML = `<span>🎯 Position Tool: OFF</span>`;
-        }
-    }
+    window.LitmusAppleChart?.setMode(mode);
 }
 
 function selectTodayTrade(tradeId) {
@@ -2188,18 +2175,16 @@ function selectTodayTrade(tradeId) {
     renderTodaysTrades();
 }
 
-// --- TODAY'S TRADES: AUTHENTIC TRADINGVIEW SCREENSHOTS & LIVE CHART ---
+// --- TODAY'S TRADES: APPLE-GRADE NATIVE RETINA CHART & REPLAY ---
 function renderTodaysTrades() {
     const container = document.getElementById('todaysTradesContainer');
     if (!container) return;
 
-    // Date display
     const dateEl = document.getElementById('todaysTradesDate');
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
     if (dateEl) dateEl.innerText = dateStr;
 
-    // Get today's trades: from selected account's trades or default bot verified trades
     const acc = accounts.find(a => a.id === selectedAccountId);
     let tradesToday = (acc && Array.isArray(acc.trades) && acc.trades.length > 0) ? acc.trades : DEFAULT_LITMUS_TRADES;
 
@@ -2226,45 +2211,24 @@ function renderTodaysTrades() {
 
     const t = tradesToday.find(tr => tr.id === selectedTodayTradeId) || tradesToday[0];
     const cleanSym = String(t.symbol || 'XAUUSD').replace('m', '').toUpperCase();
-    const tvSymbol = TV_SYMBOL_MAP[cleanSym] || `FX:${cleanSym}`;
-    const tvChartUrl = getTradingViewUrl(tvSymbol, '15');
-    const directTvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol)}`;
-
     const isWin = !String(t.status).toLowerCase().includes('loss');
     const pnlSign = Number(t.pnl) >= 0 ? '+' : '';
     const pnlDisplay = `${pnlSign}$${Number(t.pnl || 0).toFixed(2)} USD`;
     const rDisplay = t.final_r || (isWin ? '+12.0R' : '-1.0R');
     const rRatio = String(rDisplay).replace('+', '').replace('R', '');
 
-    const isGold = cleanSym.includes('XAU') || cleanSym.includes('GOLD');
-    const toolLeft = isGold ? '51%' : '48%';
-    const toolWidth = '110px';
-    const targetTop = isGold ? 135 : 125;
-    const entryTop = isGold ? 355 : 365;
-    const stopBottom = isGold ? 410 : 415;
-    const targetHeight = entryTop - targetTop;
-    const stopHeight = stopBottom - entryTop;
-
-    // Determine active screenshot based on view mode
-    let activeScreenshotSrc = t.tv_screenshot_full || 'snapshots/XAUUSD_TradingView_Official_Snapshot.png';
-    let screenshotLabel = 'TradingView Official Snapshot • How It Went';
-    if (todaysTradeViewMode === 'before') {
-        activeScreenshotSrc = t.snapshot_before || 'snapshots/XAUUSD_Trade_Before_TV.png';
-        screenshotLabel = 'TradingView Setup • Before Entry (Limit Fill Analysis)';
-    } else if (todaysTradeViewMode === 'after') {
-        activeScreenshotSrc = t.snapshot_after || 'snapshots/XAUUSD_Trade_After_TV.png';
-        screenshotLabel = `TradingView Outcome • After Target Hit (${rDisplay})`;
-    }
+    const candleMap = window.LITMUS_TRADE_CANDLES || {};
+    const candleData = candleMap[t.id] || candleMap['TRD-81816344-01'];
 
     const tabsHtml = `
-        <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
+        <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;" role="tablist" aria-label="Today's executed trades">
             ${tradesToday.map(tr => {
                 const s = String(tr.symbol || '').replace('m', '');
                 const isSelected = tr.id === selectedTodayTradeId;
                 return `
-                    <button type="button" class="manager-tab-btn ${isSelected ? 'active' : ''}" onclick="selectTodayTrade('${tr.id}')">
+                    <button type="button" role="tab" aria-selected="${isSelected ? 'true' : 'false'}" class="manager-tab-btn ${isSelected ? 'active' : ''}" onclick="selectTodayTrade('${tr.id}')">
                         <span>${s}</span>
-                        <span style="font-weight: 800; color: #10b981;">${tr.final_r}</span>
+                        <span style="font-weight: 800; color: var(--green);">${tr.final_r}</span>
                         <span style="font-size: 0.76rem; color: var(--text-muted);">($${Number(tr.pnl).toFixed(0)})</span>
                     </button>
                 `;
@@ -2272,139 +2236,92 @@ function renderTodaysTrades() {
         </div>
     `;
 
-    // View mode controls
-    const viewControlsHtml = `
-        <div class="tv-view-controls">
-            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'how_it_went' ? 'active' : ''}" onclick="setTodayTradeViewMode('how_it_went')">
-                <span>📸 TradingView Downloaded Snapshot</span>
-            </button>
-            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'before' ? 'active' : ''}" onclick="setTodayTradeViewMode('before')">
-                <span>🔍 Before Setup</span>
-            </button>
-            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'after' ? 'active' : ''}" onclick="setTodayTradeViewMode('after')">
-                <span>🎯 After Outcome</span>
-            </button>
-            <button type="button" class="tv-view-btn ${todaysTradeViewMode === 'live' ? 'active' : ''}" onclick="setTodayTradeViewMode('live')">
-                <span>📈 Live Widget</span>
-            </button>
-            <a href="${activeScreenshotSrc}" download="${cleanSym}_TradingView_Snapshot.png" class="tv-view-btn" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: rgba(16, 185, 129, 0.4); margin-left: auto;" title="Download authentic TradingView snapshot PNG">
-                <span>⬇ Download Snapshot</span>
-            </a>
-            <a href="${directTvUrl}" target="_blank" rel="noopener noreferrer" class="tv-view-btn">
-                <span>↗ Open on TradingView</span>
-            </a>
-        </div>
-    `;
-
-    // Stage HTML: either the real TradingView screenshot OR live interactive widget
-    let stageContentHtml = '';
-    if (todaysTradeViewMode === 'live') {
-        stageContentHtml = `
-            <div class="tv-chart-stage">
-                <iframe id="todaysTradesTvIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;" src="${tvChartUrl}"></iframe>
-                <div id="tvOnChartOverlay" class="tv-onchart-overlay ${isPositionOverlayVisible ? '' : 'hidden'}">
-                    <div class="tv-onchart-hud">
-                        <div class="tv-onchart-hud-left">
-                            <span class="tv-hud-badge" style="display: flex; align-items: center; gap: 6px;">
-                                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
-                                <strong style="color: #fff;">${escapeHtml(t.display_symbol || cleanSym)}</strong>
-                                <span style="color: #94a3b8;">• 15M POI Entry</span>
-                            </span>
-                            <span class="tv-hud-badge" style="color: #10b981; font-weight: 800;">
-                                🎯 TARGET HIT (${rDisplay} • ${pnlDisplay})
-                            </span>
-                        </div>
-                        <div class="tv-onchart-hud-right">
-                            <button type="button" class="tv-hud-btn ${isPositionOverlayVisible ? 'active' : ''}" onclick="toggleOnChartPositionTool()" id="btnToggleTvPositionTool" title="Toggle On-Chart Position Marking">
-                                <span>🎯 Position Tool: ${isPositionOverlayVisible ? 'ON' : 'OFF'}</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="tv-onchart-position-box" style="left: ${toolLeft}; top: ${targetTop}px; width: ${toolWidth};">
-                        <div class="tv-onchart-target" style="height: ${targetHeight}px;">
-                            <div class="tv-handle tv-handle-target top-left"></div>
-                            <div class="tv-handle tv-handle-target top-right"></div>
-                            <div style="font-size: 10px; font-weight: 700; color: #089981; font-family: var(--font-mono); line-height: 1.2;">
-                                Target: ${t.tp || t.exit}
-                            </div>
-                            <div style="font-size: 9px; font-weight: 800; color: #089981; text-align: right;">
-                                +${rRatio}R
-                            </div>
-                        </div>
-                        <div class="tv-onchart-entry-line">
-                            <div class="tv-onchart-rr-badge">Risk / Reward: ${rRatio}.00</div>
-                        </div>
-                        <div class="tv-onchart-stop" style="height: ${stopHeight}px;">
-                            <div style="font-size: 10px; font-weight: 700; color: #f23645; font-family: var(--font-mono); line-height: 1.2;">
-                                Stop: ${t.sl}
-                            </div>
-                            <div style="font-size: 9px; font-weight: 800; color: #f23645; text-align: right;">-1.00R</div>
-                            <div class="tv-handle tv-handle-stop bottom-left"></div>
-                            <div class="tv-handle tv-handle-stop bottom-right"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    } else {
-        stageContentHtml = `
-            <div class="tv-screenshot-frame" onclick="openSnapshotLightbox('${activeScreenshotSrc}', '${escapeHtml(t.display_symbol || cleanSym)} • ${screenshotLabel}', 'Trade ID: ${t.id} • Realized: ${rDisplay} (${pnlDisplay})')">
-                <img src="${activeScreenshotSrc}" alt="${cleanSym} TradingView Screenshot" class="tv-screenshot-img">
-                <div class="tv-screenshot-badge">
-                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
-                    <span>${screenshotLabel}</span>
-                </div>
-                <div class="tv-screenshot-overlay-hint">
-                    <span>🔍 Click to expand full TradingView screenshot</span>
-                </div>
-            </div>
-        `;
-    }
-
     container.innerHTML = `
         ${tabsHtml}
 
-        <!-- VIEW MODE CONTROLS -->
-        ${viewControlsHtml}
+        <!-- NATIVE RETINA CHART CARD -->
+        <div class="apple-chart-card">
+            <div class="apple-chart-topbar">
+                <div class="apple-chart-identity">
+                    <span class="apple-pair-title">${escapeHtml(t.display_symbol || cleanSym)}</span>
+                    <span class="apple-tf-pill">15M</span>
+                    <span class="apple-return-pill">${rDisplay} · ${pnlDisplay}</span>
+                </div>
 
-        <!-- MAIN TRADINGVIEW DISPLAY STAGE -->
-        ${stageContentHtml}
+                <div class="apple-chart-actions">
+                    <div class="apple-segmented" role="tablist" aria-label="Trade view mode">
+                        <button type="button" role="tab" data-mode="setup" aria-selected="${todaysTradeViewMode === 'setup' ? 'true' : 'false'}" class="apple-seg-btn ${todaysTradeViewMode === 'setup' ? 'active' : ''}" onclick="setTodayTradeViewMode('setup')">Setup</button>
+                        <button type="button" role="tab" data-mode="outcome" aria-selected="${todaysTradeViewMode === 'outcome' ? 'true' : 'false'}" class="apple-seg-btn ${todaysTradeViewMode === 'outcome' ? 'active' : ''}" onclick="setTodayTradeViewMode('outcome')">Outcome</button>
+                        <button type="button" role="tab" data-mode="replay" aria-selected="${todaysTradeViewMode === 'replay' ? 'true' : 'false'}" class="apple-seg-btn ${todaysTradeViewMode === 'replay' ? 'active' : ''}" onclick="setTodayTradeViewMode('replay')">Replay</button>
+                    </div>
 
-        <!-- MINIMALIST PROFESSIONAL AUDIT STRIP -->
+                    <button type="button" class="apple-export-btn" onclick="window.LitmusAppleChart?.exportPng()" title="Download 2x Retina PNG Card">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Export PNG</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="appleChartOhlcReadout" class="apple-ohlc-bar">
+                <span>Loading market data...</span>
+            </div>
+
+            <div class="apple-canvas-wrap">
+                <canvas id="appleTradeCanvas" aria-label="${escapeHtml(cleanSym)} 15M trade execution chart"></canvas>
+            </div>
+
+            <div id="appleReplayBar" class="apple-replay-bar ${todaysTradeViewMode === 'replay' ? '' : 'hidden'}">
+                <button type="button" id="btnAppleReplayPlay" class="apple-replay-btn" onclick="window.LitmusAppleChart?.toggleReplay()">▶ Play</button>
+                <input type="range" id="appleReplaySlider" class="apple-replay-slider" min="8" max="55" value="24" aria-label="Trade replay candle scrubber" oninput="window.LitmusAppleChart?.scrubReplay(this.value)">
+                <span id="appleReplayLabel" class="apple-replay-label">24 / 55</span>
+            </div>
+        </div>
+
+        <!-- MINIMALIST AUDIT STRIP -->
         <div class="tv-exec-strip">
             <div class="tv-exec-item">
-                <span class="tv-exec-label">Execution Setup</span>
-                <span class="tv-exec-value" style="color: #10b981; display: flex; align-items: center; gap: 6px;">
-                    <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span>
-                    ${escapeHtml(t.type || 'BUY')} • Long Position
+                <span class="tv-exec-label">Setup</span>
+                <span class="tv-exec-value" style="color: var(--green); display: flex; align-items: center; gap: 6px;">
+                    <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green);"></span>
+                    ${escapeHtml(t.type || 'BUY')} · ${escapeHtml(t.setup_category || '15M POI')}
                 </span>
             </div>
             <div class="tv-exec-item">
-                <span class="tv-exec-label">Entry Level</span>
-                <span class="tv-exec-value" style="color: #38bdf8;">${t.entry}</span>
+                <span class="tv-exec-label">Entry</span>
+                <span class="tv-exec-value" style="color: #0284c7;">${t.entry}</span>
             </div>
             <div class="tv-exec-item">
-                <span class="tv-exec-label">Take Profit (Target)</span>
-                <span class="tv-exec-value" style="color: #089981;">${t.tp || t.exit} (${rDisplay})</span>
+                <span class="tv-exec-label">Target</span>
+                <span class="tv-exec-value" style="color: var(--green);">${t.tp || t.exit} (${rDisplay})</span>
             </div>
             <div class="tv-exec-item">
-                <span class="tv-exec-label">Protected Stop</span>
-                <span class="tv-exec-value" style="color: #f23645;">${t.sl} (-1.0R)</span>
+                <span class="tv-exec-label">Stop Loss</span>
+                <span class="tv-exec-value" style="color: var(--red);">${t.sl} (-1.0R)</span>
             </div>
             <div class="tv-exec-item">
                 <span class="tv-exec-label">Risk : Reward</span>
-                <span class="tv-exec-value" style="color: var(--accent);">1 : ${rRatio}.0</span>
+                <span class="tv-exec-value">1 : ${rRatio}</span>
             </div>
             <div class="tv-exec-item">
-                <span class="tv-exec-label">Efficiency</span>
-                <span class="tv-exec-value" style="color: #10b981;">${t.efficiency_score || '99.2%'}</span>
+                <span class="tv-exec-label">Session</span>
+                <span class="tv-exec-value" style="font-family: var(--font-main);">${escapeHtml(t.session || 'London / NY')}</span>
             </div>
             <div class="tv-exec-item" style="text-align: right;">
-                <span class="tv-exec-label">Realized Return</span>
-                <span class="tv-exec-value" style="color: #10b981; font-size: 1.05rem;">${pnlDisplay}</span>
+                <span class="tv-exec-label">Net Return</span>
+                <span class="tv-exec-value" style="color: var(--green); font-size: 1.05rem;">${pnlDisplay}</span>
             </div>
         </div>
     `;
+
+    if (candleData && window.LitmusAppleChart) {
+        requestAnimationFrame(() => {
+            window.LitmusAppleChart.mount('appleTradeCanvas', t, candleData, todaysTradeViewMode);
+        });
+    }
 }
 
 // --- INSTITUTIONAL TRADE JOURNAL ---

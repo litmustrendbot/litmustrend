@@ -2555,7 +2555,31 @@ function renderAccountManager() {
                     </div>
                 </div>
 
-                <!-- SECTION 1: RISK PER TRADE -->
+                <!-- SECTION 1: STRATEGY -->
+                <div class="manager-clean-section">
+                    <div class="manager-clean-label-row">
+                        <span class="manager-clean-label">Trading Strategy</span>
+                        <span class="manager-clean-hint">Active: <strong style="color: #10b981;">${escapeHtml(acc.strategy || 'Princess Strategy')}</strong></span>
+                    </div>
+                    <div class="manager-risk-pills-row">
+                        ${[
+                            { value: 'The Big Boys 4H', label: 'The Big Boys', match: ['Big Boys'] },
+                            { value: 'New Strategy 1%', label: 'New Strategy', match: ['New Strategy', 'D1'] },
+                            { value: 'Princess Strategy', label: 'Princess Strategy', match: ['Princess'] },
+                            { value: 'After Market Strategy (AMS)', label: 'After Market (AMS)', match: ['After Market', 'AMS'] }
+                        ].map(st => {
+                            const currentStrat = acc.strategy || 'Princess Strategy';
+                            const isSelected = st.value === currentStrat || st.match.some(m => currentStrat.includes(m));
+                            return `
+                                <button type="button" class="manager-risk-pill ${isSelected ? 'active' : ''}" onclick="setManagerAccountStrategy('${st.value}')">
+                                    ${st.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- SECTION 2: RISK PER TRADE -->
                 <div class="manager-clean-section">
                     <div class="manager-clean-label-row">
                         <span class="manager-clean-label">Risk Per Trade</span>
@@ -2615,6 +2639,20 @@ function renderAccountManager() {
 function selectManagerAccount(accId) {
     managerSelectedAccountId = accId;
     renderAccountManager();
+}
+
+function setManagerAccountStrategy(strategyValue) {
+    const acc = accounts.find(a => a.id === managerSelectedAccountId);
+    if (!acc) return;
+    acc.strategy = strategyValue;
+    saveAccounts();
+    renderSidebar();
+    renderAccountManager();
+    if (selectedAccountId === acc.id) {
+        const viewStratEl = document.getElementById('viewStrategyText');
+        if (viewStratEl) viewStratEl.innerText = strategyValue;
+    }
+    showLitmusToast(`Strategy updated to ${strategyValue}`);
 }
 
 function setManagerRiskPreset(pct) {

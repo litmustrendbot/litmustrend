@@ -2481,11 +2481,14 @@ function renderAccountManager() {
     const container = document.getElementById('managerContentWrap') || document.getElementById('managerAccountsGrid') || document.getElementById('accountManagerView');
     if (!container) return;
 
+    const tabsSlot = document.getElementById('managerTabsSlot');
+
     if (accounts.length === 0) {
+        if (tabsSlot) tabsSlot.innerHTML = '';
         container.innerHTML = `
-            <div style="padding: 48px 24px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; max-width: 600px; margin: 30px auto;">
+            <div class="apple-settings-card" style="padding: 48px 24px; text-align: center;">
                 <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;">No trading accounts connected.</p>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openAddAccountPage()" style="padding: 8px 20px; font-weight: 700;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openAddAccountPage()" style="padding: 9px 22px; font-weight: 700;">
                     + Connect MT5 Account
                 </button>
             </div>
@@ -2511,125 +2514,122 @@ function renderAccountManager() {
         if (!popularInstruments.includes(p)) popularInstruments.push(p);
     });
 
-    const accountTabsHtml = accounts.length > 1 ? `
-        <div class="manager-tabs-bar">
-            ${accounts.map(a => `
-                <button type="button" class="manager-tab-btn ${a.id === managerSelectedAccountId ? 'active' : ''}" onclick="selectManagerAccount('${a.id}')">
-                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${a.isPaused ? '#f59e0b' : '#10b981'};"></span>
+    if (tabsSlot) {
+        tabsSlot.innerHTML = accounts.length > 1 ? accounts.map(a => {
+            const isSelected = a.id === managerSelectedAccountId;
+            return `
+                <button type="button" class="todays-pair-tab ${isSelected ? 'active' : ''}" onclick="selectManagerAccount('${a.id}')">
                     <span>${escapeHtml(a.name)}</span>
-                    <span style="color: var(--text-muted); font-size: 0.78rem;">($${a.equity ? Number(a.equity).toFixed(0) : '0'})</span>
+                    <span class="todays-pair-tab-r">$${a.equity ? Number(a.equity).toFixed(0) : '0'}</span>
                 </button>
-            `).join('')}
-        </div>
-    ` : '';
+            `;
+        }).join('') : '';
+    }
+
+    const strategiesList = [
+        { value: 'The Big Boys 4H', label: 'The Big Boys', match: ['Big Boys'] },
+        { value: 'New Strategy 1%', label: 'New Strategy', match: ['New Strategy'] },
+        { value: 'Princess Strategy', label: 'Princess', match: ['Princess'] },
+        { value: 'After Market Strategy (AMS)', label: 'After Market', match: ['After Market', 'AMS'] }
+    ];
+    const currentStrat = acc.strategy || 'Princess Strategy';
 
     container.innerHTML = `
-        <div class="manager-simple-container">
-            ${accountTabsHtml}
-
-            <div class="manager-single-card">
-                <!-- ACCOUNT HEADER: IDENTITY & ACTIONS -->
-                <div class="manager-account-header-row">
-                    <div class="manager-account-title-group">
-                        <div class="manager-account-main-name">
-                            <span style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: ${isPaused ? '#f59e0b' : '#10b981'};"></span>
-                            <span>${escapeHtml(acc.name)}</span>
-                            <span style="color: #10b981; font-weight: 800; font-size: 1.15rem; margin-left: 6px;">${eqDisplay}</span>
-                        </div>
-                        <div class="manager-account-meta">
-                            <span>${escapeHtml(acc.server || 'MT5')}</span>
-                            <span>•</span>
-                            <span>Login: ${escapeHtml(String(acc.login || ''))}</span>
-                            <span>•</span>
-                            <span>${escapeHtml(acc.strategy || 'Princess Strategy')}</span>
-                        </div>
+        <div class="apple-settings-card">
+            <!-- ACCOUNT IDENTITY HEADER -->
+            <div class="apple-settings-header">
+                <div>
+                    <div class="apple-settings-name-row">
+                        <span class="apple-settings-name">${escapeHtml(acc.name)}</span>
+                        <span class="apple-settings-equity">${eqDisplay}</span>
                     </div>
-
-                    <div class="manager-account-actions-group">
-                        <button type="button" class="manager-toggle-pause-btn ${isPaused ? 'paused' : 'active'}" onclick="toggleManagerAccountPause()" title="Click to pause or resume trading">
-                            <span>${isPaused ? '⏸️ Paused' : '🟢 Active'}</span>
-                        </button>
-                        <button type="button" class="manager-delete-btn" onclick="deleteManagerAccount()" title="Delete this account">
-                            🗑️ Delete
-                        </button>
+                    <div class="apple-settings-meta">
+                        <span>${escapeHtml(acc.server || 'MT5')}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Login ${escapeHtml(String(acc.login || ''))}</span>
                     </div>
                 </div>
 
-                <!-- SECTION 1: STRATEGY -->
-                <div class="manager-clean-section">
-                    <div class="manager-clean-label-row">
-                        <span class="manager-clean-label">Trading Strategy</span>
-                        <span class="manager-clean-hint">Active: <strong style="color: #10b981;">${escapeHtml(acc.strategy || 'Princess Strategy')}</strong></span>
-                    </div>
-                    <div class="manager-risk-pills-row">
-                        ${[
-                            { value: 'The Big Boys 4H', label: 'The Big Boys', match: ['Big Boys'] },
-                            { value: 'New Strategy 1%', label: 'New Strategy', match: ['New Strategy', 'D1'] },
-                            { value: 'Princess Strategy', label: 'Princess Strategy', match: ['Princess'] },
-                            { value: 'After Market Strategy (AMS)', label: 'After Market (AMS)', match: ['After Market', 'AMS'] }
-                        ].map(st => {
-                            const currentStrat = acc.strategy || 'Princess Strategy';
+                <div class="apple-settings-actions">
+                    <button type="button" role="switch" aria-checked="${!isPaused ? 'true' : 'false'}" class="apple-switch-wrap" onclick="toggleManagerAccountPause()" title="${isPaused ? 'Resume automated trading' : 'Pause automated trading'}">
+                        <span class="apple-switch-label">${isPaused ? 'Paused' : 'Active'}</span>
+                        <span class="apple-switch-track ${!isPaused ? 'on' : ''}">
+                            <span class="apple-switch-thumb"></span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="apple-remove-btn" onclick="deleteManagerAccount()" title="Remove account">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <span>Remove</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ROW 1: STRATEGY -->
+            <div class="apple-settings-row">
+                <div class="apple-settings-row-label">
+                    <span class="apple-row-title">Strategy</span>
+                    <span class="apple-row-sub">Algorithm used for signal execution</span>
+                </div>
+                <div class="apple-settings-row-control">
+                    <div class="apple-segmented" role="radiogroup" aria-label="Trading strategy">
+                        ${strategiesList.map(st => {
                             const isSelected = st.value === currentStrat || st.match.some(m => currentStrat.includes(m));
                             return `
-                                <button type="button" class="manager-risk-pill ${isSelected ? 'active' : ''}" onclick="setManagerAccountStrategy('${st.value}')">
+                                <button type="button" role="radio" aria-checked="${isSelected ? 'true' : 'false'}" class="apple-seg-btn ${isSelected ? 'active' : ''}" onclick="setManagerAccountStrategy('${st.value}')">
                                     ${st.label}
                                 </button>
                             `;
                         }).join('')}
                     </div>
                 </div>
+            </div>
 
-                <!-- SECTION 2: RISK PER TRADE -->
-                <div class="manager-clean-section">
-                    <div class="manager-clean-label-row">
-                        <span class="manager-clean-label">Risk Per Trade</span>
-                        <span class="manager-clean-hint">Selected: <strong style="color: #10b981;">${riskVal}%</strong></span>
-                    </div>
-                    <div class="manager-risk-pills-row">
+            <!-- ROW 2: RISK PER TRADE -->
+            <div class="apple-settings-row">
+                <div class="apple-settings-row-label">
+                    <span class="apple-row-title">Risk per trade</span>
+                    <span class="apple-row-sub">Percentage of equity risked per setup</span>
+                </div>
+                <div class="apple-settings-row-control apple-risk-control">
+                    <div class="apple-segmented" role="radiogroup" aria-label="Risk preset">
                         ${[0.5, 1.0, 2.0, 3.0].map(pct => `
-                            <button type="button" class="manager-risk-pill ${riskVal === pct ? 'active' : ''}" onclick="setManagerRiskPreset(${pct})">
+                            <button type="button" role="radio" aria-checked="${riskVal === pct ? 'true' : 'false'}" class="apple-seg-btn ${riskVal === pct ? 'active' : ''}" onclick="setManagerRiskPreset(${pct})">
                                 ${pct}%
                             </button>
                         `).join('')}
-                        <div class="manager-custom-risk-input-wrap">
-                            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Custom:</span>
-                            <input type="number" class="manager-custom-risk-input" min="0.1" max="10.0" step="0.1" value="${riskVal}" onchange="setManagerRiskPreset(parseFloat(this.value)||2.0)" onkeydown="if(event.key==='Enter'){event.preventDefault();setManagerRiskPreset(parseFloat(this.value)||2.0);}">
-                            <span style="font-weight: 700; color: var(--text-secondary); font-size: 0.82rem;">%</span>
-                        </div>
                     </div>
+                    <label class="apple-custom-number">
+                        <input type="number" min="0.1" max="20.0" step="0.1" value="${riskVal}" aria-label="Custom risk percentage" onchange="setManagerRiskPreset(parseFloat(this.value)||2.0)" onkeydown="if(event.key==='Enter'){event.preventDefault();setManagerRiskPreset(parseFloat(this.value)||2.0);}">
+                        <span>%</span>
+                    </label>
                 </div>
+            </div>
 
-                <!-- SECTION 2: MONITORED INSTRUMENTS -->
-                <div class="manager-clean-section">
-                    <div class="manager-clean-label-row">
-                        <span class="manager-clean-label">Monitored Instruments</span>
-                        <span class="manager-clean-hint"><strong style="color: #10b981;">${activePairs.length} of 3</strong> Active</span>
-                    </div>
-                    <div class="manager-inst-pills-row">
-                        ${popularInstruments.map(sym => {
-                            const isSelected = activePairs.includes(sym);
-                            const isMax = activePairs.length >= 3 && !isSelected;
-                            return `
-                                <button type="button" class="manager-inst-pill ${isSelected ? 'active' : ''} ${isMax ? 'disabled' : ''}" onclick="toggleManagerQuickInstrument('${sym}')" title="${isSelected ? 'Click to remove' : (isMax ? 'Maximum 3 pairs selected' : 'Click to add')}">
-                                    <span>${isSelected ? '✓' : '+'}</span>
-                                    <span>${sym}</span>
-                                </button>
-                            `;
-                        }).join('')}
-                        
-                        <div style="display: inline-flex; align-items: center; gap: 6px;">
-                            <input type="text" id="managerCustomSymbolInput" placeholder="+ Symbol" style="width: 84px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface-secondary); color: var(--text-primary); font-size: 0.82rem; font-weight: 700; text-transform: uppercase;" onkeydown="if(event.key==='Enter'){event.preventDefault();addManagerCustomSymbol();}">
-                            <button type="button" onclick="addManagerCustomSymbol()" style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface-secondary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 700; cursor: pointer;">Add</button>
-                        </div>
-                    </div>
+            <!-- ROW 3: MONITORED INSTRUMENTS -->
+            <div class="apple-settings-row">
+                <div class="apple-settings-row-label">
+                    <span class="apple-row-title">Instruments</span>
+                    <span class="apple-row-sub">${activePairs.length} of 3 active pairs</span>
                 </div>
+                <div class="apple-settings-row-control apple-pairs-control">
+                    ${popularInstruments.map(sym => {
+                        const isSelected = activePairs.includes(sym);
+                        const isMax = activePairs.length >= 3 && !isSelected;
+                        return `
+                            <button type="button" class="apple-pair-chip ${isSelected ? 'active' : ''} ${isMax ? 'disabled' : ''}" onclick="toggleManagerQuickInstrument('${sym}')" title="${isSelected ? 'Click to remove' : (isMax ? 'Maximum 3 pairs selected' : 'Click to add')}">
+                                ${sym}
+                            </button>
+                        `;
+                    }).join('')}
 
-                <!-- FOOTER / SAVE BAR -->
-                <div class="manager-footer-row">
-                    <span id="managerSaveNotice" style="font-size: 0.85rem; color: var(--text-muted);">Changes apply automatically</span>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="saveManagerAccountSettings()" style="padding: 8px 22px; font-weight: 700;">
-                        Save Settings
-                    </button>
+                    <div class="apple-custom-pair-wrap">
+                        <input type="text" id="managerCustomSymbolInput" placeholder="Add symbol" aria-label="Custom trading symbol" onkeydown="if(event.key==='Enter'){event.preventDefault();addManagerCustomSymbol();}">
+                        <button type="button" onclick="addManagerCustomSymbol()">Add</button>
+                    </div>
                 </div>
             </div>
         </div>

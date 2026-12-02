@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LitmusTrend Bot</title>
     <link rel="icon" type="image/png" href="assets/litmus_logo.png?v=3.9">
-    <link rel="stylesheet" href="css/styles.css?v=6.2">
+    <link rel="stylesheet" href="css/styles.css?v=6.4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -738,11 +738,11 @@
             </div>
 
             <!-- ==============================================================
-                 5. ACCOUNT MANAGER
+                 5. ACCOUNT MANAGER (APPLE SYSTEM SETTINGS STYLE)
                  ============================================================== -->
             <div id="accountManagerView" class="studio-viewport hidden">
-                <div class="studio-header-card" style="padding: 16px 20px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="todays-clean-header">
+                    <div class="todays-clean-title-group">
                         <button class="btn-icon btn-viewport-toggle" title="Toggle Sidebar (Ctrl+B)" onclick="toggleSidebarCollapse()" aria-label="Toggle Sidebar">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -750,14 +750,15 @@
                                 <path d="m14 9 3 3-3 3"></path>
                             </svg>
                         </button>
-                        <h2 class="studio-main-title" style="font-size: 1.25rem;">
-                            <span>⚙️ Account Manager</span>
-                        </h2>
+                        <div>
+                            <h2 class="todays-clean-title">Account Manager</h2>
+                            <div class="todays-clean-subtitle">Configure strategy, risk allocation, and monitored pairs</div>
+                        </div>
                     </div>
+                    <div id="managerTabsSlot" class="todays-clean-tabs"></div>
                 </div>
 
-                <!-- UNIFIED CLEAN ACCOUNT MANAGER -->
-                <div id="managerContentWrap" class="manager-simple-container" style="margin-top: 18px;">
+                <div id="managerContentWrap" style="margin-top: 4px;">
                     <!-- Populated dynamically via app.js -->
                 </div>
             </div>
@@ -793,6 +794,6 @@
     <script src="js/strategy_data.js?v=5.0"></script>
     <script src="js/trade_candles.js?v=1.0"></script>
     <script src="js/apple_chart.js?v=1.2"></script>
-    <script src="js/app.js?v=6.3"></script>
+    <script src="js/app.js?v=6.4"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LitmusTrend Bot</title>
     <link rel="icon" type="image/png" href="assets/litmus_logo.png?v=3.9">
-    <link rel="stylesheet" href="css/styles.css?v=6.4">
+    <link rel="stylesheet" href="css/styles.css?v=6.5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -128,9 +128,9 @@
             <!-- ACTIVE ACCOUNT TRADE ANALYSIS CONTENT -->
             <div id="activeAnalysis" class="analysis-content hidden">
                 
-                <!-- TOP HEADER BAR -->
-                <div class="analysis-header">
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                <!-- BORDERLESS APPLE HEADER -->
+                <div class="todays-clean-header">
+                    <div class="todays-clean-title-group">
                         <button class="btn-icon btn-viewport-toggle" id="btnViewportSidebarToggle" title="Toggle Sidebar (Ctrl+B)" onclick="toggleSidebarCollapse()" aria-label="Toggle Sidebar">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -139,166 +139,135 @@
                             </svg>
                         </button>
                         <div>
-                            <h2 id="viewAccName">Account Name</h2>
-                            <div class="analysis-meta" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                <span id="viewStrategyText" style="font-weight: 700; color: var(--accent);">The Big Boys 4H</span>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAccountStrategy()" style="padding: 2px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600; background: var(--bg-surface-secondary);" title="Switch between The Big Boys and New Strategy">⇄ Switch Strategy</button>
-                                <span class="meta-sep">&bull;</span>
+                            <div class="apple-settings-name-row">
+                                <h2 id="viewAccName" class="todays-clean-title">Account Name</h2>
+                                <span id="viewEquityText" class="apple-settings-equity">--</span>
+                            </div>
+                            <div class="todays-clean-subtitle">
+                                <span id="viewStrategyText" style="font-weight: 600; color: var(--text-secondary);">The Big Boys 4H</span>
+                                <span aria-hidden="true">·</span>
                                 <span id="viewServerText">Exness-MT5Real7</span>
-                                <span class="meta-sep">&bull;</span>
-                                <span>Login: <strong id="viewLoginText">213908953</strong></span>
-                                <span class="meta-sep">&bull;</span>
-                                <span>Live Equity: <strong id="viewEquityText" class="text-green">--</strong></span>
+                                <span aria-hidden="true">·</span>
+                                <span>Login <span id="viewLoginText">213908953</span></span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="analysis-header-actions" style="display: flex; align-items: center; gap: 8px;">
-                        <button class="btn btn-warning btn-sm" id="btnTestTrade" onclick="triggerTestTrade()" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4); font-weight: 700; padding: 6px 14px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.82rem;" title="Place a live 1.0% test trade on Gold to verify real broker execution">
-                            <span>⚡ Test 2% Trade</span>
-                        </button>
-                        <button class="btn-action" id="btnTogglePause" onclick="toggleCurrentAccountPause()">Pause EA</button>
-                        <button class="btn-action danger" onclick="deleteCurrentAccount()">Remove Account</button>
+                    <div class="apple-settings-actions">
+                        <button class="apple-export-btn" id="btnTogglePause" onclick="toggleCurrentAccountPause()">Pause EA</button>
+                        <button class="apple-remove-btn" onclick="deleteCurrentAccount()">Remove</button>
                     </div>
                 </div>
 
-                <!-- TRADE PERFORMANCE STATS (CLEAN TYPOGRAPHY, NO GIMMICKY BOXES/PILLS) -->
-                <div class="performance-overview">
-                    <div class="metric-item">
-                        <span class="metric-title">Total Trades Taken</span>
-                        <span class="metric-val" id="metricTotalTrades">0</span>
-                        <span class="metric-footnote" id="metricWinLoss">0 Wins / 0 Losses</span>
+                <!-- CLEAN METRICS STRIP -->
+                <div class="live-metrics-strip">
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Trades</span>
+                        <span class="live-metric-val" id="metricTotalTrades">0</span>
+                        <span id="metricWinLoss" style="display:none;">0 Wins / 0 Losses</span>
                     </div>
 
-                    <div class="metric-item">
-                        <span class="metric-title">Win Rate</span>
-                        <span class="metric-val text-green" id="metricWinRate">0.0%</span>
-                        <span class="metric-footnote">Stepped Trailing Ladder</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Win Rate</span>
+                        <span class="live-metric-val text-green" id="metricWinRate">0.0%</span>
                     </div>
 
-                    <div class="metric-item">
-                        <span class="metric-title">Net Performance</span>
-                        <span class="metric-val text-green" id="metricNetProfit">+$0.00</span>
-                        <span class="metric-footnote" id="metricGainPercent">+0.0% Account Growth</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Net Return</span>
+                        <span class="live-metric-val text-green" id="metricNetProfit">+$0.00</span>
+                        <span id="metricGainPercent" style="display:none;">+0.0%</span>
                     </div>
 
-                    <div class="metric-item">
-                        <span class="metric-title">Profit Factor</span>
-                        <span class="metric-val" id="metricProfitFactor">0.00</span>
-                        <span class="metric-footnote">Risk-Adjusted Return</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Profit Factor</span>
+                        <span class="live-metric-val" id="metricProfitFactor">0.00</span>
                     </div>
 
-                    <div class="metric-item">
-                        <span class="metric-title">Circuit Breaker</span>
-                        <span class="metric-val text-orange" id="metricCircuit">0 / 3</span>
-                        <span class="metric-footnote">Daily Loss Guard (Safe)</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Daily Guard</span>
+                        <span class="live-metric-val text-orange" id="metricCircuit">0 / 3</span>
                     </div>
                 </div>
 
                 <!-- ACTIVE LIVE TRADE (IF CURRENTLY OPEN) -->
                 <div class="open-position-bar" id="openPositionBar">
                     <div class="open-pos-left">
-                        <span class="open-tag" id="openTag">ACTIVE 5M CONFIRMATION TRADE</span>
+                        <span class="open-tag" id="openTag">ACTIVE POSITION</span>
                         <strong id="openSymbol">XAUUSD</strong>
                         <span id="openType">BUY</span>
-                        <span>Lots: <strong id="openLots">0.50</strong></span>
-                        <span>Entry: <strong id="openEntry">2,740.10</strong></span>
-                        <span>Target: <strong id="openTarget">Stepped Ladder</strong></span>
+                        <span>Lots <strong id="openLots">0.50</strong></span>
+                        <span>Entry <strong id="openEntry">2,740.10</strong></span>
+                        <span id="openTarget" style="display:none;">Stepped Ladder</span>
                     </div>
                     <div class="open-pos-right">
-                        <span>Trailing: <strong class="text-green" id="openTrailing">Active (+5.0R Locked)</strong></span>
-                        <span class="open-pnl text-green" id="openPnl">+$50.00 (+5%)</span>
+                        <span id="openTrailing" class="text-green">Trailing Active</span>
+                        <span class="open-pnl text-green" id="openPnl">+$50.00</span>
                     </div>
                 </div>
 
-                <!-- DASHBOARD VIEW TABS: LIVE WATCHDOG vs EXECUTED TRADES -->
-                <div class="dashboard-tabs-bar" style="display: flex; gap: 8px; margin: 24px 0 16px 0; border-bottom: 2px solid var(--border-subtle); padding-bottom: 6px;">
-                    <button type="button" id="tabBtnWatchdog" class="dash-tab-btn active" onclick="switchDashboardTab('watchdog')">
-                        <span class="live-beacon"></span> Live Strategy Watchdog
+                <!-- UNDERLINE TABS -->
+                <div class="live-underline-tabs">
+                    <button type="button" id="tabBtnWatchdog" class="todays-pair-tab active" onclick="switchDashboardTab('watchdog')">
+                        <span class="live-beacon" style="width:7px;height:7px;"></span>
+                        <span>Watchdog</span>
                     </button>
-                    <button type="button" id="tabBtnTvChart" class="dash-tab-btn" onclick="switchDashboardTab('tvchart')">
-                        <span class="live-beacon" style="background: #38bdf8;"></span> Live TradingView Chart
-                    </button>
-                    <button type="button" id="tabBtnTrades" class="dash-tab-btn" onclick="switchDashboardTab('trades')">
-                        Executed Trades History (<span id="tableTradesCount">0</span>)
+                    <button type="button" id="tabBtnTrades" class="todays-pair-tab" onclick="switchDashboardTab('trades')">
+                        <span>Trades</span>
+                        <span class="todays-pair-tab-r" id="tableTradesCount">0</span>
                     </button>
                 </div>
 
-                <!-- TAB: LIVE TRADINGVIEW ADVANCED CHART -->
-                <div id="tabPanelTvChart" class="dash-tab-panel hidden">
-                    <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
-                        <div class="tv-chart-stage" style="height: 600px;">
-                            <iframe id="mainTvChartIframe" class="w-full h-full border-0 block" allowtransparency="true" scrolling="no" allowfullscreen="true" style="width: 100%; height: 100%; border: none;"></iframe>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 1: AUTONOMOUS STRATEGY WATCHDOG PANEL -->
+                <!-- TAB 1: UNIFIED APPLE WATCHDOG CARD -->
                 <div id="tabPanelWatchdog" class="dash-tab-panel">
-                    <!-- WATCHDOG ACTIVE BANNER -->
-                    <div class="watchdog-banner" style="background: var(--bg-surface); border: 1px solid var(--green-border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <span class="live-beacon"></span>
-                            <div>
-                                <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-                                    AUTONOMOUS STRATEGY WATCHDOG &bull; 100% AUTOMATED
-                                    <span style="font-size: 0.72rem; padding: 2px 8px; border-radius: 12px; background: var(--green-bg); color: var(--green); font-weight: 700; border: 1px solid var(--green-border);">LIVE TICK SCANNER</span>
-                                </h4>
-                                <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
-                                    Actively reading live Gold ticks from broker. When the 3 strategy criteria are satisfied, the bot automatically executes the 1.0% trade into your MT5 account.
-                                </p>
+                    <div class="apple-settings-card">
+                        <!-- TOP BAR: SCANNER + LIVE QUOTE -->
+                        <div class="apple-settings-header" style="padding: 16px 24px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="live-beacon"></span>
+                                <span style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary);">Live Strategy Scanner</span>
                             </div>
-                        </div>
-                        <div style="text-align: right;">
-                            <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Live Quote (XAUUSDc)</div>
-                            <div id="wdLiveQuote" style="font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Bid: -- | Ask: --</div>
-                        </div>
-                    </div>
-
-                    <!-- 3-STEP REAL-TIME STRATEGY CHECKLIST -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 22px;">
-                        <!-- STEP 1 CARD -->
-                        <div class="strategy-check-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Step 1: Macro Trend</span>
-                                <span id="wdStep1Badge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--green-bg); color: var(--green);">[✓] ALIGNED</span>
-                            </div>
-                            <div id="wdStep1Title" style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">4H Bullish Trend</div>
-                            <div id="wdStep1Desc" style="font-size: 0.8rem; color: var(--text-secondary);">Price trading above 4H Close (3957.78). Institutional long bias active.</div>
+                            <div id="wdLiveQuote" style="font-family: var(--font-mono); font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary);">Bid: -- | Ask: --</div>
                         </div>
 
-                        <!-- STEP 2 CARD -->
-                        <div class="strategy-check-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Step 2: 15M FVG POI Zone</span>
-                                <span id="wdStep2Badge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--green-bg); color: var(--green);">[✓] IN ZONE</span>
+                        <!-- 3-STEP INLINE CRITERIA STRIP (ZERO INNER BOXES) -->
+                        <div class="live-steps-grid">
+                            <div class="live-step-cell">
+                                <div class="live-step-top">
+                                    <span class="live-step-num">1 · Macro Trend</span>
+                                    <span id="wdStep1Badge" class="live-step-badge">ALIGNED</span>
+                                </div>
+                                <div id="wdStep1Title" class="live-step-title">4H Bullish Trend</div>
+                                <div id="wdStep1Desc" class="live-step-desc">Evaluating higher-timeframe structure.</div>
                             </div>
-                            <div id="wdStep2Title" style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Zone: 3963.68 – 3960.66</div>
-                            <div id="wdStep2Desc" style="font-size: 0.8rem; color: var(--text-secondary);">Price entered FVG discount liquidity. 4 total active zones armed in memory.</div>
+
+                            <div class="live-step-cell">
+                                <div class="live-step-top">
+                                    <span class="live-step-num">2 · 15M POI Zone</span>
+                                    <span id="wdStep2Badge" class="live-step-badge">SCANNING</span>
+                                </div>
+                                <div id="wdStep2Title" class="live-step-title">Monitoring Zones</div>
+                                <div id="wdStep2Desc" class="live-step-desc">Tracking unmitigated discount liquidity.</div>
+                            </div>
+
+                            <div class="live-step-cell">
+                                <div class="live-step-top">
+                                    <span class="live-step-num">3 · 5M Trigger</span>
+                                    <span id="wdStep3Badge" class="live-step-badge">WAITING</span>
+                                </div>
+                                <div id="wdStep3Title" class="live-step-title">Next Check: <span id="wdCandleTimer">--m --s</span></div>
+                                <div id="wdStep3Desc" class="live-step-desc">Watching for 5M reversal confirmation.</div>
+                            </div>
                         </div>
 
-                        <!-- STEP 3 CARD -->
-                        <div class="strategy-check-card" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Step 3: 5M Reversal Trigger</span>
-                                <span id="wdStep3Badge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: rgba(245, 158, 11, 0.15); color: #f59e0b;">[⏳] MONITORING</span>
+                        <!-- STREAMING AUDIT FEED -->
+                        <div class="live-feed-wrap">
+                            <div class="live-feed-header">
+                                <span>Activity Feed</span>
+                                <span id="wdLogSyncBadge" style="color: var(--green); font-weight: 600;">● Live</span>
                             </div>
-                            <div id="wdStep3Title" style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Next Check: <span id="wdCandleTimer">--m --s</span></div>
-                            <div id="wdStep3Desc" style="font-size: 0.8rem; color: var(--text-secondary);">Watching for 5M reversal close inside tapped zone to place trade automatically.</div>
-                        </div>
-                    </div>
-
-                    <!-- AUTONOMOUS WATCHDOG AUDIT LOG STREAM -->
-                    <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                            <div>
-                                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Autonomous Watchdog Live Audit Feed</h3>
-                                <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Real-time decision logs streamed directly from the cloud trading engine.</p>
+                            <div id="watchdogLogsContainer" class="live-feed-body">
+                                <div style="color: var(--text-muted);">Connecting to watchdog telemetry...</div>
                             </div>
-                            <span id="wdLogSyncBadge" style="font-size: 0.72rem; color: var(--accent); font-weight: 600;">● Streaming Live</span>
-                        </div>
-                        <div id="watchdogLogsContainer" style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px; max-height: 280px; overflow-y: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary);">
-                            <div style="color: var(--text-muted);">Connecting to autonomous watchdog telemetry...</div>
                         </div>
                     </div>
                 </div>

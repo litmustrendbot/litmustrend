@@ -5121,6 +5121,98 @@ body.dark-theme .table-best-badge {
     color: var(--text-secondary);
 }
 
+.trade-origin-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legend-dot.bot {
+    background: var(--green);
+}
+
+.legend-dot.human {
+    background: #f59e0b;
+}
+
+.trade-log-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.apple-trade-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.apple-trade-table th {
+    padding: 12px 18px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.apple-trade-table td {
+    padding: 13px 18px;
+    font-size: 0.84rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.apple-trade-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.apple-trade-table tbody tr.human-trade-row {
+    background: rgba(245, 158, 11, 0.11);
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+body.dark-theme .apple-trade-table tbody tr.human-trade-row {
+    background: rgba(245, 158, 11, 0.15);
+}
+
+.trade-origin-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.trade-origin-pill.bot {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.trade-origin-pill.human {
+    background: rgba(245, 158, 11, 0.2);
+    color: #d97706;
+}
+
+body.dark-theme .trade-origin-pill.human {
+    color: #fbbf24;
+}
+
 /* ====================================================================
    APPLE SYSTEM SETTINGS STYLE — ACCOUNT MANAGER
    ==================================================================== */

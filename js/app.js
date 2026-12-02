@@ -523,34 +523,59 @@ function selectAccount(accountId) {
         openBar.classList.add('hidden');
     }
 
-    // Trades History Table
-    document.getElementById('tableTradesCount').innerText = totalTrades;
+function isHumanTrade(t) {
+    if (!t) return false;
+    if (t.isManual === true || t.manual === true) return true;
+    const origin = String(t.placedBy || t.source || t.origin || '').toLowerCase();
+    if (['human', 'manual', 'client', 'terminal', 'user'].includes(origin)) return true;
+    if (t.magic !== undefined && t.magic !== null && Number(t.magic) === 0) return true;
+    if (t.magicNumber !== undefined && t.magicNumber !== null && Number(t.magicNumber) === 0) return true;
+    return false;
+}
+
+    // Trades History Table (All trades in this account, irrespective of strategy)
+    const countEl = document.getElementById('tableTradesCount');
+    if (countEl) countEl.innerText = totalTrades;
     const tbody = document.getElementById('tradesTableBody');
+    if (!tbody) return;
     tbody.innerHTML = '';
 
     if (totalTrades === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="10" style="text-align: center; padding: 32px; color: #64748b;">
-                    No trades executed yet for this account. Expert Advisor is actively scanning the 5M chart structure.
+                <td colspan="10" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                    No trades executed yet in this account.
                 </td>
             </tr>
         `;
     } else {
-        trades.forEach((t, index) => {
+        trades.forEach((t) => {
             const tr = document.createElement('tr');
-            const isWin = t.result === 'WIN';
+            const human = isHumanTrade(t);
+            if (human) tr.classList.add('human-trade-row');
+
+            const outcome = String(t.result || t.status || (Number(t.pnl) >= 0 ? 'WIN' : 'LOSS')).toUpperCase();
+            const isWin = outcome.includes('WIN') || outcome.includes('TP') || Number(t.pnl) > 0;
+            const profitText = t.profit || (t.pnl !== undefined ? `${Number(t.pnl) >= 0 ? '+' : '-'}$${Math.abs(Number(t.pnl)).toFixed(2)}` : '--');
+            const timeText = t.time || t.openTime || t.closeTime || '--';
+            const targetText = t.target || t.tp || t.final_r || '--';
+            const cleanSym = String(t.symbol || '--').replace(/m$/i, '');
+
             tr.innerHTML = `
-                <td>#${t.id || (index + 1)}</td>
-                <td>${t.time}</td>
-                <td><strong>${t.symbol}</strong></td>
-                <td><span class="${t.type === 'BUY' ? 'text-type-buy' : 'text-type-sell'}">${t.type}</span></td>
-                <td>${t.lots}</td>
-                <td>${t.entry}</td>
-                <td>${t.exit}</td>
-                <td>${t.target}</td>
-                <td><strong class="${isWin ? 'text-green' : 'text-red'}">${t.result}</strong></td>
-                <td><strong class="${isWin ? 'text-green' : 'text-red'}">${t.profit}</strong></td>
+                <td>
+                    <span class="trade-origin-pill ${human ? 'human' : 'bot'}" title="${human ? 'Placed manually by human (not bot)' : 'Executed automatically by LitmusTrend Bot'}">
+                        ${human ? 'Manual' : 'Bot'}
+                    </span>
+                </td>
+                <td style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(String(timeText))}</td>
+                <td><strong>${escapeHtml(cleanSym)}</strong></td>
+                <td><span class="${String(t.type).toUpperCase().includes('BUY') ? 'text-type-buy' : 'text-type-sell'}">${escapeHtml(String(t.type || '--'))}</span></td>
+                <td style="font-family: var(--font-mono);">${t.lots ?? t.volume ?? '--'}</td>
+                <td style="font-family: var(--font-mono);">${t.entry ?? t.openPrice ?? '--'}</td>
+                <td style="font-family: var(--font-mono);">${t.exit ?? t.closePrice ?? '--'}</td>
+                <td style="font-family: var(--font-mono);">${escapeHtml(String(targetText))}</td>
+                <td><strong class="${isWin ? 'text-green' : 'text-red'}">${escapeHtml(outcome)}</strong></td>
+                <td style="text-align: right; font-family: var(--font-mono);"><strong class="${isWin ? 'text-green' : 'text-red'}">${escapeHtml(String(profitText))}</strong></td>
             `;
             tbody.appendChild(tr);
         });

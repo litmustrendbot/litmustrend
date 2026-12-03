@@ -397,6 +397,7 @@ body.dark-theme .bg-watermark-logo {
 }
 
 .sidebar.collapsed .sidebar-nav-icon {
+    display: inline-flex;
     margin: 0;
     font-size: 1.15rem;
 }
@@ -2415,8 +2416,9 @@ body.dark-theme .btn-glow:hover {
     font-weight: 700;
 }
 
-.sidebar-nav-icon {
-    display: inline-flex;
+.sidebar-nav-icon,
+.subnav-btn-icon {
+    display: none;
     align-items: center;
     justify-content: center;
     width: 20px;

@@ -1797,7 +1797,7 @@ function toggleJournalSubmenu() {
     }
 }
 
-// --- 1. RENDER ALL STRATEGIES SELECTION GRID (MATCHING PICTURE 2) ---
+// --- 1. RENDER STRATEGY NAMES LIST (ONLY NAMES, APPLE STYLE) ---
 function renderStrategyGrid() {
     const gridEl = document.getElementById('stratCardsSelectionGrid');
     const gridView = document.getElementById('stratGridView');
@@ -1813,49 +1813,35 @@ function renderStrategyGrid() {
     
     gridEl.innerHTML = keys.map(k => {
         const s = data[k] || {};
-        const isLive = k === 'princess';
-        const isSelected = selectedStrategyKey === k;
         return `
-            <div class="strategy-card-select-box ${isSelected ? 'selected' : ''}" onclick="openStrategyBacktestDetail('${k}')">
-                <div class="strat-card-radio-row">
-                    <div class="strat-card-radio-circle ${isSelected ? 'active' : ''}">
-                        <div class="strat-card-radio-dot"></div>
-                    </div>
-                    <div class="strat-card-title-group">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <h4 class="strat-card-title">${s.name || k}</h4>
-                            ${isLive ? '<span class="strategy-badge-live">LIVE</span>' : ''}
-                        </div>
-                        <span class="strat-card-timeframe">${s.timeframe || ''}</span>
-                    </div>
-                </div>
-                
-                <div class="strat-card-stats-pill">
-                    <span>${Number(s.total_trades || 0).toLocaleString()} Trades</span>
-                    <span>&bull;</span>
-                    <span class="text-green font-bold">+${Number(s.total_r || 0).toLocaleString()} R Return</span>
-                    <span>&bull;</span>
-                    <span>${s.total_months || 0} Months Audit</span>
-                </div>
-                
-                <p class="strat-card-summary">${s.summary || ''}</p>
-                
-                <div class="strat-card-footer">
-                    <button type="button" class="btn-inspect-strat">
-                        <span>Inspect Backtest & Journal</span>
-                        <span class="arrow-right">&rarr;</span>
-                    </button>
-                </div>
-            </div>
+            <button type="button" class="history-account-row" onclick="openStrategyBacktestDetail('${k}')">
+                <span class="history-row-title">${escapeHtml(s.name || k)}</span>
+                <span style="color: var(--text-dim); font-size: 1.1rem;">›</span>
+            </button>
         `;
     }).join('');
 }
 
-// --- 2. OPEN STRATEGY BACKTEST & JOURNAL DETAIL VIEW ---
+let activeStrategyDetailTab = 'playbook';
+
+function switchStrategyDetailTab(tab) {
+    activeStrategyDetailTab = tab;
+    const pbPanel = document.getElementById('stratPlaybookPanel');
+    const simPanel = document.getElementById('stratSimulatorPanel');
+    if (pbPanel) pbPanel.classList.toggle('hidden', tab !== 'playbook');
+    if (simPanel) simPanel.classList.toggle('hidden', tab !== 'simulator');
+    document.querySelectorAll('#stratDetailSeg .apple-seg-btn').forEach(btn => {
+        const isMatch = btn.dataset.tab === tab;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+}
+
+// --- 2. OPEN STRATEGY PLAYBOOK & BACKTEST DETAIL VIEW ---
 function openStrategyBacktestDetail(key) {
     currentSimKey = key || selectedStrategyKey || 'princess';
     selectedStrategyKey = currentSimKey;
-    isStrategyInfoOpen = false;
+    activeStrategyDetailTab = 'playbook';
     
     const gridView = document.getElementById('stratGridView');
     const detailView = document.getElementById('stratDetailView');
@@ -1864,49 +1850,70 @@ function openStrategyBacktestDetail(key) {
     
     const data = window.STRATEGY_BACKTEST_DATA || {};
     const s = data[currentSimKey] || {};
+    const pb = (window.STRATEGY_PLAYBOOKS || {})[currentSimKey] || {};
+    const diagramHtml = typeof window.renderStrategySvgDiagram === 'function' ? window.renderStrategySvgDiagram(currentSimKey) : '';
     
     detailView.innerHTML = `
-        <!-- TOP NAVIGATION & ACTION BAR -->
-        <div class="strat-detail-header-card">
-            <div class="strat-detail-header-left">
-                <button type="button" class="btn-back-to-strategies" onclick="closeStrategyBacktestDetail()" title="Back to All Strategies">
-                    <span>&larr;</span> Back to All Strategies
+        <!-- CLEAN DETAIL HEADER -->
+        <div class="todays-clean-header" style="margin-bottom: 18px;">
+            <div class="todays-clean-title-group">
+                <button type="button" class="apple-back-btn" onclick="closeStrategyBacktestDetail()" title="Back to All Strategies">
+                    ← All Strategies
                 </button>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-                    <h3 class="strat-detail-title">${s.full_title || s.name}</h3>
-                    <span class="strategy-badge-live">${s.badge || 'AUDITED'}</span>
-                </div>
-                <div class="strategy-meta-bar" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
-                    <span class="strategy-meta-pill"><strong>Instruments:</strong> ${s.instruments || 'XAUUSD & Forex'}</span>
-                    <span class="strategy-meta-pill"><strong>Timeframes:</strong> ${s.timeframes || s.timeframe || ''}</span>
-                    <span class="strategy-meta-pill"><strong>Historical Trades:</strong> ${Number(s.total_trades || 0).toLocaleString()}</span>
+                <div>
+                    <h3 class="todays-clean-title" style="font-size: 1.25rem;">${escapeHtml(s.full_title || s.name)}</h3>
+                    <div class="todays-clean-subtitle">${escapeHtml(s.timeframes || s.timeframe || '')} · ${escapeHtml(s.instruments || 'XAUUSD & Forex')}</div>
                 </div>
             </div>
-            
-            <div class="strat-detail-header-right">
-                <button type="button" class="btn-toggle-strat-info" id="btnToggleStratInfo" onclick="toggleStrategyInfo()">
-                    <span>📖</span> Read Strategy Rules & Architecture
-                </button>
-                <a href="${s.pdf || 'New_Strategy_Institutional_Master_Guide.pdf'}" download class="btn-download-pdf-mini">
-                    <span>📄</span> Download PDF Audit
-                </a>
+
+            <div class="apple-segmented" id="stratDetailSeg" role="tablist" aria-label="Strategy detail view">
+                <button type="button" role="tab" data-tab="playbook" aria-selected="true" class="apple-seg-btn active" onclick="switchStrategyDetailTab('playbook')">Playbook & Diagram</button>
+                <button type="button" role="tab" data-tab="simulator" aria-selected="false" class="apple-seg-btn" onclick="switchStrategyDetailTab('simulator')">Backtest Simulator</button>
             </div>
         </div>
 
-        <!-- COLLAPSIBLE STRATEGY RULES & ARCHITECTURE DRAWER -->
-        <div id="stratRulesSection" class="strat-rules-section hidden">
-            <div class="strat-rules-container">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                    <h4 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-                        <span>📐</span> Systematic Rulebook & Multi-Timeframe Architecture
-                    </h4>
-                    <button type="button" class="btn-close-rules" onclick="toggleStrategyInfo()">✕ Close Rules</button>
+        <!-- PANEL 1: COMPLETE STRATEGY PLAYBOOK & DIAGRAM -->
+        <div id="stratPlaybookPanel">
+            <div class="apple-settings-card">
+                <div class="apple-settings-header" style="padding: 16px 24px;">
+                    <span style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary);">Visual Setup & Execution Flow</span>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(s.timeframe || '')}</span>
                 </div>
-                
-                <p style="margin: 0 0 16px; font-size: 0.86rem; color: var(--text-secondary); line-height: 1.5;">${s.summary || ''}</p>
 
-                <!-- 3-TIER GRID -->
-                <div class="strategy-tier-grid" style="margin-bottom: 20px;">
+                <!-- VISUAL SVG DIAGRAM -->
+                <div class="strategy-diagram-wrap">
+                    ${diagramHtml}
+                </div>
+
+                <!-- 4-PART EXPLANATORY BREAKDOWN -->
+                <div class="strategy-playbook-grid">
+                    <div class="strategy-playbook-cell">
+                        <div class="strategy-playbook-step">01 · Start of Market</div>
+                        <div class="strategy-playbook-heading">What It Looks For at Market Open</div>
+                        <p class="strategy-playbook-body">${escapeHtml(pb.marketOpen || '')}</p>
+                    </div>
+                    <div class="strategy-playbook-cell">
+                        <div class="strategy-playbook-step">02 · Setup Formation</div>
+                        <div class="strategy-playbook-heading">How the Strategy Is Formed</div>
+                        <p class="strategy-playbook-body">${escapeHtml(pb.formation || '')}</p>
+                    </div>
+                    <div class="strategy-playbook-cell">
+                        <div class="strategy-playbook-step">03 · Entry Pattern</div>
+                        <div class="strategy-playbook-heading">Exact Entry Trigger</div>
+                        <p class="strategy-playbook-body">${escapeHtml(pb.entryPattern || '')}</p>
+                    </div>
+                    <div class="strategy-playbook-cell">
+                        <div class="strategy-playbook-step">04 · Trade Management</div>
+                        <div class="strategy-playbook-heading">Stop Loss, Break-Even & Trailing</div>
+                        <p class="strategy-playbook-body">${escapeHtml(pb.tradeManagement || '')}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TIMEFRAME TIERS & SAFEGUARDS -->
+            <div class="apple-settings-card" style="margin-top: 18px; padding: 20px 24px;">
+                <div style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary); margin-bottom: 14px;">Multi-Timeframe Rules & Safeguards</div>
+                <div class="strategy-tier-grid" style="margin-bottom: 18px;">
                     ${(s.tiers || []).map((t, idx) => `
                         <div class="strategy-tier-card">
                             <div class="tier-card-header">
@@ -1916,14 +1923,9 @@ function openStrategyBacktestDetail(key) {
                             <h5 class="tier-title">${t.tier}</h5>
                             <div class="tier-role-tag">${t.role}</div>
                             <p class="tier-rule-text">${t.rule}</p>
-                            <div class="tier-benefit-box">
-                                <span style="font-weight: 700; color: var(--text-primary);">Edge:</span> ${t.benefit}
-                            </div>
                         </div>
                     `).join('')}
                 </div>
-
-                <!-- SAFEGUARDS GRID -->
                 <div class="strategy-safeguard-grid">
                     ${(s.safeguards || []).map(sg => `
                         <div class="strategy-safeguard-card">
@@ -1938,7 +1940,8 @@ function openStrategyBacktestDetail(key) {
             </div>
         </div>
 
-        <!-- INTERACTIVE ACCOUNT & RISK SIMULATOR -->
+        <!-- PANEL 2: INTERACTIVE ACCOUNT & RISK SIMULATOR -->
+        <div id="stratSimulatorPanel" class="hidden">
         <div class="sim-calculator-card">
             <div class="sim-calc-header">
                 <div>
@@ -2033,6 +2036,7 @@ function openStrategyBacktestDetail(key) {
                     </tbody>
                 </table>
             </div>
+        </div>
         </div>
     `;
     

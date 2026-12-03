@@ -5302,6 +5302,51 @@ body.dark-theme .table-best-badge {
     border-radius: 999px;
 }
 
+.strategy-diagram-wrap {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+}
+
+.strategy-diagram-svg {
+    display: block;
+    color: var(--text-primary);
+    font-family: var(--font-main);
+}
+
+.strategy-playbook-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.strategy-playbook-cell {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+}
+
+.strategy-playbook-step {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--green);
+    margin-bottom: 6px;
+}
+
+.strategy-playbook-heading {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.strategy-playbook-body {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
 .history-card-summary {
     display: flex;
     align-items: baseline;

@@ -5123,6 +5123,87 @@ body.dark-theme .table-best-badge {
     color: var(--text-secondary);
 }
 
+.history-accounts-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 0 4px;
+}
+
+.history-acc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.history-acc-chip:hover {
+    border-color: var(--text-muted);
+}
+
+.history-acc-chip.selected {
+    border-color: var(--green);
+    background: var(--green-bg);
+}
+
+.history-acc-chip.logged-out {
+    background: var(--bg-surface-secondary);
+    color: var(--text-muted);
+    border-color: var(--border-subtle);
+    opacity: 0.58;
+}
+
+.history-acc-chip.logged-out:hover {
+    opacity: 0.82;
+}
+
+.history-acc-chip.logged-out.selected {
+    opacity: 0.92;
+    border-color: var(--text-muted);
+    background: var(--bg-surface-secondary);
+}
+
+.history-acc-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+}
+
+.history-acc-chip.logged-out .history-acc-dot {
+    background: var(--text-dim);
+}
+
+.history-acc-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: rgba(100, 116, 139, 0.14);
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+.history-dead-badge {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-surface-secondary);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
 .trade-origin-legend {
     display: inline-flex;
     align-items: center;

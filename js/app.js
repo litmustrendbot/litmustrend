@@ -5,6 +5,7 @@
 
 // --- GLOBAL WORKSPACE STATE ---
 let accounts = [];
+let archivedAccounts = [];
 let selectedAccountId = null;
 const DEFAULT_ACCOUNTS = [
     {
@@ -117,6 +118,16 @@ function loadAccounts() {
         }
     }
 
+    const savedArchived = localStorage.getItem('litmus_archived_accounts');
+    if (savedArchived) {
+        try {
+            archivedAccounts = JSON.parse(savedArchived);
+            if (!Array.isArray(archivedAccounts)) archivedAccounts = [];
+        } catch (e) {
+            archivedAccounts = [];
+        }
+    }
+
     if (!Array.isArray(accounts) || accounts.length === 0) {
         accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
         saveAccounts();
@@ -163,6 +174,60 @@ function loadAccounts() {
 
 function saveAccounts() {
     localStorage.setItem('litmus_split_accounts', JSON.stringify(accounts));
+    // If an account was re-registered, remove it from archivedAccounts
+    if (Array.isArray(archivedAccounts) && archivedAccounts.length > 0) {
+        const activeKeys = new Set(accounts.map(a => `${a.login || ''}_${a.server || ''}`));
+        const activeIds = new Set(accounts.map(a => a.id));
+        const filtered = archivedAccounts.filter(a => !activeIds.has(a.id) && !activeKeys.has(`${a.login || ''}_${a.server || ''}`));
+        if (filtered.length !== archivedAccounts.length) {
+            archivedAccounts = filtered;
+            saveArchivedAccounts();
+        }
+    }
+}
+
+function saveArchivedAccounts() {
+    localStorage.setItem('litmus_archived_accounts', JSON.stringify(archivedAccounts));
+}
+
+function archiveAccount(acc) {
+    if (!acc) return;
+    const copy = JSON.parse(JSON.stringify(acc));
+    copy.isLoggedOut = true;
+    copy.loggedOutAt = new Date().toISOString();
+
+    const key = `${copy.login || ''}_${copy.server || ''}`;
+    archivedAccounts = archivedAccounts.filter(a => a.id !== copy.id && `${a.login || ''}_${a.server || ''}` !== key);
+    archivedAccounts.unshift(copy);
+    saveArchivedAccounts();
+}
+
+function renderHistoryAccountsBar() {
+    const bar = document.getElementById('historyAccountsBar');
+    if (!bar) return;
+
+    const allRegistered = [
+        ...accounts.map(a => ({ acc: a, isLoggedOut: false })),
+        ...archivedAccounts.map(a => ({ acc: a, isLoggedOut: true }))
+    ];
+
+    if (allRegistered.length === 0) {
+        bar.innerHTML = '';
+        return;
+    }
+
+    bar.innerHTML = allRegistered.map(({ acc, isLoggedOut }) => {
+        const isSelected = acc.id === selectedAccountId;
+        const tradesCount = Array.isArray(acc.trades) ? acc.trades.length : 0;
+        return `
+            <button type="button" class="history-acc-chip ${isLoggedOut ? 'logged-out' : ''} ${isSelected ? 'selected' : ''}" onclick="selectAccount('${acc.id}')" title="${isLoggedOut ? 'Logged out account (history preserved)' : 'Currently active account'}">
+                <span class="history-acc-dot"></span>
+                <span>${escapeHtml(acc.name || acc.login || 'Account')}</span>
+                <span style="font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75;">${tradesCount}</span>
+                ${isLoggedOut ? '<span class="history-acc-tag">Logged Out</span>' : ''}
+            </button>
+        `;
+    }).join('');
 }
 
 // --- 2B. THEME STATE & TRIPLE-TAP SWITCHER ---
@@ -407,14 +472,27 @@ function renderSidebar() {
 // --- 4. SELECT & LOAD ACCOUNT INTO LARGE ANALYSIS VIEW ---
 function selectAccount(accountId) {
     selectedAccountId = accountId;
-    const acc = accounts.find(a => a.id === accountId);
+    let acc = accounts.find(a => a.id === accountId);
+    let isLoggedOut = false;
+    if (!acc) {
+        acc = archivedAccounts.find(a => a.id === accountId);
+        isLoggedOut = Boolean(acc);
+    }
     if (!acc) {
         showEmptyAnalysis();
         return;
     }
 
-    // Update sidebar highlight
+    // Update sidebar highlight and History all-accounts bar
     renderSidebar();
+    renderHistoryAccountsBar();
+
+    const pauseBtnEl = document.getElementById('btnTogglePause');
+    const removeBtnEl = document.getElementById('btnRemoveActiveAcc');
+    const deadBadgeEl = document.getElementById('historyLoggedOutBadge');
+    if (pauseBtnEl) pauseBtnEl.classList.toggle('hidden', isLoggedOut);
+    if (removeBtnEl) removeBtnEl.classList.toggle('hidden', isLoggedOut);
+    if (deadBadgeEl) deadBadgeEl.classList.toggle('hidden', !isLoggedOut);
 
     // Hide add account page and show active analysis ONLY if we are in 'bot' view
     const addPage = document.getElementById('addAccountPage');
@@ -722,9 +800,10 @@ function deleteCurrentAccount() {
             body: JSON.stringify({ accountId: acc.metaAccountId || acc.id, login: acc.login })
         }).catch(err => console.warn('MetaApi cloud cleanup notice:', err));
 
+        archiveAccount(acc);
         accounts = accounts.filter(a => a.id !== selectedAccountId);
         saveAccounts();
-        selectedAccountId = accounts.length > 0 ? accounts[0].id : null;
+        selectedAccountId = accounts.length > 0 ? accounts[0].id : (archivedAccounts.length > 0 ? archivedAccounts[0].id : null);
         renderSidebar();
         if (selectedAccountId) {
             selectAccount(selectedAccountId);
@@ -2146,10 +2225,13 @@ function switchLitmusView(view) {
     // 2. Selectively activate only the requested view
     if (view === 'bot') {
         if (btnBot) btnBot.classList.add('active');
-        if (accounts.length > 0 && selectedAccountId) {
-            if (activeAnalysis) activeAnalysis.classList.remove('hidden');
+        const hasAnyAcc = accounts.length > 0 || archivedAccounts.length > 0;
+        if (hasAnyAcc && selectedAccountId) {
+            selectAccount(selectedAccountId);
         } else if (accounts.length > 0) {
             selectAccount(accounts[0].id);
+        } else if (archivedAccounts.length > 0) {
+            selectAccount(archivedAccounts[0].id);
         } else {
             if (addAccountPage) addAccountPage.classList.remove('hidden');
         }
@@ -2775,10 +2857,11 @@ function deleteManagerAccount() {
             body: JSON.stringify({ accountId: acc.metaAccountId || acc.id, login: acc.login })
         }).catch(err => console.warn('MetaApi cleanup notice:', err));
 
+        archiveAccount(acc);
         accounts = accounts.filter(a => a.id !== managerSelectedAccountId);
         saveAccounts();
 
-        selectedAccountId = accounts.length > 0 ? accounts[0].id : null;
+        selectedAccountId = accounts.length > 0 ? accounts[0].id : (archivedAccounts.length > 0 ? archivedAccounts[0].id : null);
         managerSelectedAccountId = accounts.length > 0 ? accounts[0].id : null;
 
         renderSidebar();

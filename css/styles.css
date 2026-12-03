@@ -5302,6 +5302,36 @@ body.dark-theme .table-best-badge {
     border-radius: 999px;
 }
 
+.history-card-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-card-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-right: 4px;
+}
+
+.history-summary-sep {
+    color: var(--text-dim);
+}
+
+.history-card-summary .metric-val,
+.history-card-summary strong {
+    font-family: var(--font-mono);
+    font-size: 0.84rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+}
+
 .trade-origin-legend {
     display: inline-flex;
     align-items: center;

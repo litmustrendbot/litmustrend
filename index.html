@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LitmusTrend Bot</title>
     <link rel="icon" type="image/png" href="assets/litmus_logo.png?v=3.9">
-    <link rel="stylesheet" href="css/styles.css?v=6.9">
+    <link rel="stylesheet" href="css/styles.css?v=7.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -240,10 +240,14 @@
                 <!-- SINGLE UNIFIED ACCOUNT TRADE LOG CARD -->
                 <div id="tabPanelTrades" class="apple-settings-card" style="margin-top: 16px;">
                     <div class="apple-settings-header" style="padding: 16px 24px;">
-                        <div class="apple-footer-metrics" style="font-size: 0.84rem;">
-                            <span>Trades <strong id="metricTotalTrades">0</strong></span>
-                            <span>Win Rate <strong id="metricWinRate" class="text-green">0.0%</strong></span>
-                            <span>Net <strong id="metricNetProfit" class="text-green">+$0.00</strong></span>
+                        <div class="history-card-summary">
+                            <span class="history-card-title">Trade History</span>
+                            <span class="history-summary-sep" aria-hidden="true">·</span>
+                            <span><strong id="metricTotalTrades">0</strong> trades</span>
+                            <span class="history-summary-sep" aria-hidden="true">·</span>
+                            <span><strong id="metricWinRate" class="history-stat-val text-green">0.0%</strong> win</span>
+                            <span class="history-summary-sep" aria-hidden="true">·</span>
+                            <span><strong id="metricNetProfit" class="history-stat-val text-green">+$0.00</strong></span>
                             <span id="metricWinLoss" style="display:none;">0 Wins / 0 Losses</span>
                             <span id="metricGainPercent" style="display:none;">+0.0%</span>
                             <span id="metricProfitFactor" style="display:none;">0.00</span>

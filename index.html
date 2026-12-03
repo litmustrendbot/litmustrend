@@ -199,61 +199,25 @@
                                 <path d="m14 9 3 3-3 3"></path>
                             </svg>
                         </button>
-                        <button type="button" class="apple-back-btn" onclick="switchLitmusView('bot')" title="Back to all accounts">
-                            ← All Accounts
-                        </button>
                         <div>
                             <div class="apple-settings-name-row">
                                 <h2 id="viewAccName" class="todays-clean-title">Account Name</h2>
                                 <span id="viewEquityText" class="apple-settings-equity">--</span>
+                                <span id="historyLoggedOutBadge" class="history-dead-badge hidden">Logged Out</span>
                             </div>
                             <div class="todays-clean-subtitle">
-                                <span id="viewStrategyText" style="font-weight: 600; color: var(--text-secondary);">The Big Boys 4H</span>
-                                <span aria-hidden="true">·</span>
                                 <span id="viewServerText">Exness-MT5Real7</span>
                                 <span aria-hidden="true">·</span>
                                 <span>Login <span id="viewLoginText">213908953</span></span>
+                                <span id="viewStrategyText" style="display:none;"></span>
                             </div>
                         </div>
                     </div>
 
                     <div class="apple-settings-actions">
-                        <span id="historyLoggedOutBadge" class="history-dead-badge hidden">Logged Out</span>
-                        <button class="apple-export-btn" id="btnTogglePause" onclick="toggleCurrentAccountPause()">Pause EA</button>
-                        <button class="apple-remove-btn" id="btnRemoveActiveAcc" onclick="deleteCurrentAccount()">Remove</button>
-                    </div>
-                </div>
-
-                <!-- ALL REGISTERED ACCOUNTS (ACTIVE + LOGGED OUT) -->
-                <div id="historyAccountsBar" class="history-accounts-bar"></div>
-
-                <!-- CLEAN METRICS STRIP -->
-                <div class="live-metrics-strip">
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Trades</span>
-                        <span class="live-metric-val" id="metricTotalTrades">0</span>
-                        <span id="metricWinLoss" style="display:none;">0 Wins / 0 Losses</span>
-                    </div>
-
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Win Rate</span>
-                        <span class="live-metric-val text-green" id="metricWinRate">0.0%</span>
-                    </div>
-
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Net Return</span>
-                        <span class="live-metric-val text-green" id="metricNetProfit">+$0.00</span>
-                        <span id="metricGainPercent" style="display:none;">+0.0%</span>
-                    </div>
-
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Profit Factor</span>
-                        <span class="live-metric-val" id="metricProfitFactor">0.00</span>
-                    </div>
-
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Daily Guard</span>
-                        <span class="live-metric-val text-orange" id="metricCircuit">0 / 3</span>
+                        <button type="button" class="apple-back-btn" onclick="switchLitmusView('bot')" title="Back to all accounts">
+                            ← All Accounts
+                        </button>
                     </div>
                 </div>
 
@@ -273,16 +237,22 @@
                     </div>
                 </div>
 
-                <!-- ACCOUNT TRADE LOG (ALL BOT & MANUAL TRADES) -->
-                <div id="tabPanelTrades" class="apple-settings-card" style="margin-top: 8px;">
+                <!-- SINGLE UNIFIED ACCOUNT TRADE LOG CARD -->
+                <div id="tabPanelTrades" class="apple-settings-card" style="margin-top: 16px;">
                     <div class="apple-settings-header" style="padding: 16px 24px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Account Trade Log</span>
-                            <span class="apple-tf-pill"><span id="tableTradesCount">0</span> trades</span>
+                        <div class="apple-footer-metrics" style="font-size: 0.84rem;">
+                            <span>Trades <strong id="metricTotalTrades">0</strong></span>
+                            <span>Win Rate <strong id="metricWinRate" class="text-green">0.0%</strong></span>
+                            <span>Net <strong id="metricNetProfit" class="text-green">+$0.00</strong></span>
+                            <span id="metricWinLoss" style="display:none;">0 Wins / 0 Losses</span>
+                            <span id="metricGainPercent" style="display:none;">+0.0%</span>
+                            <span id="metricProfitFactor" style="display:none;">0.00</span>
+                            <span id="metricCircuit" style="display:none;">0 / 3</span>
+                            <span id="tableTradesCount" style="display:none;">0</span>
                         </div>
                         <div class="trade-origin-legend">
-                            <span class="legend-item"><span class="legend-dot bot"></span>Bot Executed</span>
-                            <span class="legend-item"><span class="legend-dot human"></span>Manual (Human)</span>
+                            <span class="legend-item"><span class="legend-dot bot"></span>Bot</span>
+                            <span class="legend-item"><span class="legend-dot human"></span>Manual</span>
                         </div>
                     </div>
 
@@ -291,8 +261,8 @@
                             <thead>
                                 <tr>
                                     <th>Source</th>
-                                    <th>Timestamp</th>
-                                    <th>Instrument</th>
+                                    <th>Time</th>
+                                    <th>Pair</th>
                                     <th>Type</th>
                                     <th>Lots</th>
                                     <th>Entry</th>

@@ -202,6 +202,52 @@ function archiveAccount(acc) {
     saveArchivedAccounts();
 }
 
+function renderHistoryOverview() {
+    const listEl = document.getElementById('historyOverviewList');
+    if (!listEl) return;
+
+    const renderRow = (acc, isLoggedOut) => {
+        const tradesCount = Array.isArray(acc.trades) ? acc.trades.length : 0;
+        const eq = (acc.equity !== undefined && acc.equity !== null) ? `$${Number(acc.equity).toFixed(2)}` : '--';
+        return `
+            <button type="button" class="history-account-row ${isLoggedOut ? 'logged-out' : ''}" onclick="selectAccount('${acc.id}')">
+                <div class="history-row-left">
+                    <span class="history-acc-dot" style="background: ${isLoggedOut ? 'var(--text-dim)' : 'var(--green)'};"></span>
+                    <div>
+                        <div class="history-row-title">${escapeHtml(acc.name || acc.login || 'Account')}</div>
+                        <div class="history-row-meta">${escapeHtml(acc.server || 'MT5')} · Login ${escapeHtml(String(acc.login || ''))} · ${escapeHtml(acc.strategy || 'Strategy')}</div>
+                    </div>
+                </div>
+                <div class="history-row-right">
+                    <span style="font-size: 0.85rem; font-weight: 700; color: ${isLoggedOut ? 'var(--text-muted)' : 'var(--green)'};">${eq}</span>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">${tradesCount} trade${tradesCount === 1 ? '' : 's'}</span>
+                    ${isLoggedOut ? '<span class="history-acc-tag">Logged Out</span>' : ''}
+                    <span style="color: var(--text-dim); font-size: 1rem;">›</span>
+                </div>
+            </button>
+        `;
+    };
+
+    const activeHtml = accounts.length > 0
+        ? accounts.map(a => renderRow(a, false)).join('')
+        : `<div style="padding: 20px 22px; font-size: 0.84rem; color: var(--text-muted);">No accounts currently logged in.</div>`;
+
+    const removedHtml = archivedAccounts.length > 0
+        ? archivedAccounts.map(a => renderRow(a, true)).join('')
+        : `<div style="padding: 20px 22px; font-size: 0.84rem; color: var(--text-muted);">No removed accounts yet.</div>`;
+
+    listEl.innerHTML = `
+        <div class="history-section-group">
+            <div class="history-section-heading">Currently Logged In (${accounts.length})</div>
+            <div class="apple-settings-card">${activeHtml}</div>
+        </div>
+        <div class="history-section-group">
+            <div class="history-section-heading">Removed Accounts (${archivedAccounts.length})</div>
+            <div class="apple-settings-card">${removedHtml}</div>
+        </div>
+    `;
+}
+
 function renderHistoryAccountsBar() {
     const bar = document.getElementById('historyAccountsBar');
     if (!bar) return;
@@ -494,9 +540,11 @@ function selectAccount(accountId) {
     if (removeBtnEl) removeBtnEl.classList.toggle('hidden', isLoggedOut);
     if (deadBadgeEl) deadBadgeEl.classList.toggle('hidden', !isLoggedOut);
 
-    // Hide add account page and show active analysis ONLY if we are in 'bot' view
+    // Hide add account page & history directory, show active analysis ONLY if we are in 'bot' view
     const addPage = document.getElementById('addAccountPage');
+    const historyDir = document.getElementById('historyOverviewView');
     const activeEl = document.getElementById('activeAnalysis');
+    if (historyDir) historyDir.classList.add('hidden');
     if (currentLitmusView === 'bot') {
         if (addPage) addPage.classList.add('hidden');
         if (activeEl) activeEl.classList.remove('hidden');
@@ -2208,6 +2256,7 @@ function switchLitmusView(view) {
     [btnBot, btnManager, btnSocial, btnJournal, subnavStrategy, subnavTrade].forEach(b => b && b.classList.remove('active'));
 
     const activeAnalysis = document.getElementById('activeAnalysis');
+    const historyOverviewView = document.getElementById('historyOverviewView');
     const addAccountPage = document.getElementById('addAccountPage');
     const managerView = document.getElementById('accountManagerView');
     const socialView = document.getElementById('socialStudioView');
@@ -2216,6 +2265,7 @@ function switchLitmusView(view) {
 
     // 1. Force-hide ALL views to ensure ZERO bleed-through or stacking
     if (activeAnalysis) activeAnalysis.classList.add('hidden');
+    if (historyOverviewView) historyOverviewView.classList.add('hidden');
     if (addAccountPage) addAccountPage.classList.add('hidden');
     if (managerView) managerView.classList.add('hidden');
     if (socialView) socialView.classList.add('hidden');
@@ -2225,16 +2275,8 @@ function switchLitmusView(view) {
     // 2. Selectively activate only the requested view
     if (view === 'bot') {
         if (btnBot) btnBot.classList.add('active');
-        const hasAnyAcc = accounts.length > 0 || archivedAccounts.length > 0;
-        if (hasAnyAcc && selectedAccountId) {
-            selectAccount(selectedAccountId);
-        } else if (accounts.length > 0) {
-            selectAccount(accounts[0].id);
-        } else if (archivedAccounts.length > 0) {
-            selectAccount(archivedAccounts[0].id);
-        } else {
-            if (addAccountPage) addAccountPage.classList.remove('hidden');
-        }
+        if (historyOverviewView) historyOverviewView.classList.remove('hidden');
+        renderHistoryOverview();
     } else if (view === 'manager') {
         if (btnManager) btnManager.classList.add('active');
         if (managerView) managerView.classList.remove('hidden');

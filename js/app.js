@@ -2302,6 +2302,7 @@ function switchLitmusView(view) {
         const accordion = document.getElementById('navJournalAccordion');
         if (accordion) accordion.classList.add('expanded');
         if (tradeJournalView) tradeJournalView.classList.remove('hidden');
+        journalViewStep = 'accounts';
         renderLitmusJournal();
     }
 }
@@ -2530,135 +2531,244 @@ function renderJournalEquityCurve(trades) {
     `;
 }
 
+let journalViewStep = 'accounts'; // 'accounts' | 'calendar'
+let journalCalAccountId = null;
+let journalCalYear = new Date().getFullYear();
+let journalCalMonth = new Date().getMonth(); // 0..11
+let journalSelectedDateKey = null; // 'YYYY-MM-DD'
+let journalSwipeStartX = null;
+
+function openJournalAccountCalendar(accId) {
+    journalCalAccountId = accId;
+    journalViewStep = 'calendar';
+    const now = new Date();
+    journalCalYear = now.getFullYear();
+    journalCalMonth = now.getMonth();
+    journalSelectedDateKey = null;
+    renderLitmusJournal();
+}
+
+function backToJournalAccounts() {
+    journalViewStep = 'accounts';
+    journalSelectedDateKey = null;
+    renderLitmusJournal();
+}
+
+function shiftJournalMonth(delta) {
+    journalCalMonth += delta;
+    if (journalCalMonth < 0) {
+        journalCalMonth = 11;
+        journalCalYear -= 1;
+    } else if (journalCalMonth > 11) {
+        journalCalMonth = 0;
+        journalCalYear += 1;
+    }
+    journalSelectedDateKey = null;
+    renderLitmusJournal();
+}
+
+function selectJournalDate(dateKey) {
+    journalSelectedDateKey = dateKey;
+    selectedJournalTradeId = null;
+    renderLitmusJournal();
+    const detailEl = document.getElementById('journalDayDetailPanel');
+    if (detailEl) {
+        detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+function getTradeDateKey(t) {
+    const raw = t.date || t.closeTime || t.openTime || t.time || '';
+    if (raw) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+    }
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 function renderLitmusJournal() {
     const container = document.getElementById('ltJournalContainer');
     if (!container) return;
 
-    const acc = accounts.find(a => a.id === selectedAccountId);
-    const allTrades = (acc && Array.isArray(acc.trades) && acc.trades.length > 0) ? acc.trades : DEFAULT_LITMUS_TRADES;
+    // STEP 1: SHOW ALL REGISTERED & REMOVED ACCOUNTS
+    if (journalViewStep === 'accounts') {
+        const renderAccRow = (acc, isLoggedOut) => {
+            const tradesCount = Array.isArray(acc.trades) ? acc.trades.length : 0;
+            const eq = (acc.equity !== undefined && acc.equity !== null) ? `$${Number(acc.equity).toFixed(2)}` : '--';
+            return `
+                <button type="button" class="history-account-row ${isLoggedOut ? 'logged-out' : ''}" onclick="openJournalAccountCalendar('${acc.id}')">
+                    <div class="history-row-left">
+                        <span class="history-acc-dot" style="background: ${isLoggedOut ? 'var(--text-dim)' : 'var(--green)'};"></span>
+                        <div>
+                            <div class="history-row-title">${escapeHtml(acc.name || acc.login || 'Account')}</div>
+                            <div class="history-row-meta">${escapeHtml(acc.server || 'MT5')} · Login ${escapeHtml(String(acc.login || ''))} · ${escapeHtml(acc.strategy || 'Strategy')}</div>
+                        </div>
+                    </div>
+                    <div class="history-row-right">
+                        <span style="font-size: 0.85rem; font-weight: 700; color: ${isLoggedOut ? 'var(--text-muted)' : 'var(--green)'};">${eq}</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">${tradesCount} trade${tradesCount === 1 ? '' : 's'}</span>
+                        ${isLoggedOut ? '<span class="history-acc-tag">Logged Out</span>' : ''}
+                        <span style="color: var(--text-dim); font-size: 1rem;">›</span>
+                    </div>
+                </button>
+            `;
+        };
 
-    const filtered = allTrades.filter(t => {
-        if (activeJournalFilter === 'ALL') return true;
-        return String(t.symbol || '').toUpperCase().includes(activeJournalFilter.toUpperCase());
-    });
+        const activeHtml = accounts.length > 0
+            ? accounts.map(a => renderAccRow(a, false)).join('')
+            : `<div style="padding: 20px 22px; font-size: 0.84rem; color: var(--text-muted);">No accounts currently logged in.</div>`;
 
-    let totalR = 0, totalPnl = 0, wins = 0, grossWin = 0, grossLoss = 0;
-    filtered.forEach(t => {
-        const numR = parseFloat(String(t.final_r || '0').replace('+', '').replace('R', '')) || 0;
-        const pnl = Number(t.pnl) || 0;
-        totalR += numR;
-        totalPnl += pnl;
-        if (numR > 0 || pnl > 0) { wins++; grossWin += Math.max(0, pnl); }
-        else { grossLoss += Math.abs(pnl); }
-    });
-    const count = filtered.length;
-    const winRate = count > 0 ? ((wins / count) * 100).toFixed(0) : '0';
-    const avgR = count > 0 ? (totalR / count).toFixed(1) : '0.0';
-    const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
+        const removedHtml = archivedAccounts.length > 0
+            ? archivedAccounts.map(a => renderAccRow(a, true)).join('')
+            : `<div style="padding: 20px 22px; font-size: 0.84rem; color: var(--text-muted);">No removed accounts yet.</div>`;
 
-    if (filtered.length === 0) {
-        container.innerHTML = `<div class="apple-settings-card" style="padding: 40px; text-align: center; color: var(--text-muted);">No trades logged for ${escapeHtml(activeJournalFilter)}.</div>`;
+        container.innerHTML = `
+            <div class="history-overview-stack" style="margin-top: 0;">
+                <div class="history-section-group">
+                    <div class="history-section-heading">Currently Logged In (${accounts.length})</div>
+                    <div class="apple-settings-card">${activeHtml}</div>
+                </div>
+                <div class="history-section-group">
+                    <div class="history-section-heading">Removed Accounts (${archivedAccounts.length})</div>
+                    <div class="apple-settings-card">${removedHtml}</div>
+                </div>
+            </div>
+        `;
         return;
     }
 
-    if (!filtered.some(t => t.id === selectedJournalTradeId)) {
-        selectedJournalTradeId = filtered[0].id;
+    // STEP 2: ACCOUNT MONTHLY CALENDAR + DAY TRADES BEFORE & AFTER
+    let acc = accounts.find(a => a.id === journalCalAccountId) || archivedAccounts.find(a => a.id === journalCalAccountId);
+    if (!acc) {
+        journalViewStep = 'accounts';
+        renderLitmusJournal();
+        return;
     }
-    const t = filtered.find(tr => tr.id === selectedJournalTradeId) || filtered[0];
-    const cleanSym = String(t.symbol || 'XAUUSD').replace(/m$/i, '').toUpperCase();
-    const notesStore = getJournalNotesStore();
-    const savedMeta = notesStore[t.id] || {};
-    const activeGrade = savedMeta.grade || t.trade_grade || 'A+';
-    const savedNote = savedMeta.note !== undefined ? savedMeta.note : '';
 
-    const candleMap = window.LITMUS_TRADE_CANDLES || {};
-    const candleData = candleMap[t.id] || candleMap['TRD-81816344-01'];
+    const accTrades = Array.isArray(acc.trades) ? acc.trades : [];
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const monthPrefix = `${journalCalYear}-${String(journalCalMonth + 1).padStart(2, '0')}-`;
 
-    container.innerHTML = `
-        <!-- 1. ANALYTICS & EQUITY CURVE -->
-        <div class="journal-analytics-row">
-            <div class="apple-settings-card" style="padding: 18px 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                    <div class="apple-segmented" role="tablist" aria-label="Filter journal by pair">
-                        ${[
-                            { id: 'ALL', label: 'All' },
-                            { id: 'XAUUSD', label: 'XAUUSD' },
-                            { id: 'GBPUSD', label: 'GBPUSD' },
-                            { id: 'EURUSD', label: 'EURUSD' }
-                        ].map(f => `<button type="button" class="apple-seg-btn ${activeJournalFilter === f.id ? 'active' : ''}" onclick="filterJournal('${f.id}')">${f.label}</button>`).join('')}
-                    </div>
-                    <span style="font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums;">${count} setup${count === 1 ? '' : 's'}</span>
-                </div>
+    // Group trades for this month by YYYY-MM-DD
+    const dayMap = {};
+    const monthTrades = [];
+    accTrades.forEach(tr => {
+        const dk = getTradeDateKey(tr);
+        if (dk.startsWith(monthPrefix)) {
+            monthTrades.push(tr);
+            if (!dayMap[dk]) dayMap[dk] = [];
+            dayMap[dk].push(tr);
+        }
+    });
 
-                <div class="live-metrics-strip" style="padding: 4px 0 0; gap: 16px;">
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Net Return</span>
-                        <span class="live-metric-val text-green" style="font-size: 1.25rem;">+${totalR.toFixed(1)}R</span>
-                    </div>
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Net Profit</span>
-                        <span class="live-metric-val text-green" style="font-size: 1.25rem;">+$${totalPnl.toFixed(2)}</span>
-                    </div>
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Win Rate</span>
-                        <span class="live-metric-val" style="font-size: 1.25rem;">${winRate}%</span>
-                    </div>
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Expectancy</span>
-                        <span class="live-metric-val" style="font-size: 1.25rem;">+${avgR}R</span>
-                    </div>
-                    <div class="live-metric-cell">
-                        <span class="live-metric-label">Profit Factor</span>
-                        <span class="live-metric-val" style="font-size: 1.25rem;">${pf}</span>
-                    </div>
-                </div>
-            </div>
+    // Monthly totals
+    let mTotalR = 0, mTotalPnl = 0, mWins = 0;
+    monthTrades.forEach(tr => {
+        const rVal = parseFloat(String(tr.final_r || '0').replace('+', '').replace('R', '')) || 0;
+        const pVal = Number(tr.pnl) || 0;
+        mTotalR += rVal;
+        mTotalPnl += pVal;
+        if (rVal > 0 || pVal > 0 || String(tr.result || tr.status || '').toUpperCase().includes('WIN')) mWins++;
+    });
+    const mWinRate = monthTrades.length > 0 ? ((mWins / monthTrades.length) * 100).toFixed(0) : '0';
 
-            <div class="journal-equity-card">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Equity Curve</span>
-                    <span style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--green);">+${totalR.toFixed(1)}R</span>
-                </div>
-                ${renderJournalEquityCurve(filtered)}
-            </div>
-        </div>
+    // Calendar grid math (42 cells = 6 weeks)
+    const firstDay = new Date(journalCalYear, journalCalMonth, 1).getDay();
+    const daysInMonth = new Date(journalCalYear, journalCalMonth + 1, 0).getDate();
+    const prevDays = new Date(journalCalYear, journalCalMonth, 0).getDate();
+    const todayNow = new Date();
+    const todayKey = `${todayNow.getFullYear()}-${String(todayNow.getMonth() + 1).padStart(2, '0')}-${String(todayNow.getDate()).padStart(2, '0')}`;
 
-        <!-- 2. MASTER-DETAIL TRADE LOG & REVIEW -->
-        <div class="journal-split-layout">
-            <!-- LEFT: TRADE LIST -->
-            <div class="apple-settings-card">
-                ${filtered.map(tr => {
+    const cellsHtml = [];
+    for (let i = 0; i < 42; i++) {
+        const dayOffset = i - firstDay + 1;
+        if (dayOffset <= 0) {
+            cellsHtml.push(`<div class="apple-cal-cell outside"><span class="apple-cal-day-num">${prevDays + dayOffset}</span></div>`);
+        } else if (dayOffset > daysInMonth) {
+            cellsHtml.push(`<div class="apple-cal-cell outside"><span class="apple-cal-day-num">${dayOffset - daysInMonth}</span></div>`);
+        } else {
+            const dk = `${monthPrefix}${String(dayOffset).padStart(2, '0')}`;
+            const dayTrades = dayMap[dk] || [];
+            let dR = 0, dPnl = 0;
+            dayTrades.forEach(tr => {
+                dR += parseFloat(String(tr.final_r || '0').replace('+', '').replace('R', '')) || 0;
+                dPnl += Number(tr.pnl) || 0;
+            });
+            const hasT = dayTrades.length > 0;
+            const isWinDay = hasT && (dPnl > 0 || dR > 0);
+            const isLossDay = hasT && !isWinDay;
+            const cls = [
+                'apple-cal-cell',
+                hasT ? 'has-trades' : '',
+                isWinDay ? 'win-day' : '',
+                isLossDay ? 'loss-day' : '',
+                dk === todayKey ? 'today' : '',
+                dk === journalSelectedDateKey ? 'selected-day' : ''
+            ].filter(Boolean).join(' ');
+
+            const statDisplay = hasT
+                ? `<div class="apple-cal-day-stats">
+                       <span class="apple-cal-day-r" style="color: ${isWinDay ? 'var(--green)' : 'var(--red)'};">${dR !== 0 ? `${dR >= 0 ? '+' : ''}${dR.toFixed(1)}R` : `${dPnl >= 0 ? '+' : '-'}$${Math.abs(dPnl).toFixed(0)}`}</span>
+                       <span class="apple-cal-day-count">${dayTrades.length} trade${dayTrades.length === 1 ? '' : 's'}</span>
+                   </div>`
+                : '';
+
+            cellsHtml.push(`
+                <button type="button" class="${cls}" ${hasT ? `onclick="selectJournalDate('${dk}')"` : 'disabled'}>
+                    <span class="apple-cal-day-num">${dayOffset}</span>
+                    ${statDisplay}
+                </button>
+            `);
+        }
+    }
+
+    // STEP 3: SELECTED DAY BEFORE & AFTER + IMPORTANT TRADE DETAILS
+    let dayDetailHtml = '';
+    let mountChartTask = null;
+    if (journalSelectedDateKey && dayMap[journalSelectedDateKey]) {
+        const dayTrades = dayMap[journalSelectedDateKey];
+        if (!dayTrades.some(tr => tr.id === selectedJournalTradeId)) {
+            selectedJournalTradeId = dayTrades[0].id;
+        }
+        const t = dayTrades.find(tr => tr.id === selectedJournalTradeId) || dayTrades[0];
+        const cleanSym = String(t.symbol || 'XAUUSD').replace(/m$/i, '').toUpperCase();
+        const notesStore = getJournalNotesStore();
+        const savedMeta = notesStore[t.id] || {};
+        const activeGrade = savedMeta.grade || t.trade_grade || 'A+';
+        const savedNote = savedMeta.note !== undefined ? savedMeta.note : '';
+
+        const candleMap = window.LITMUS_TRADE_CANDLES || {};
+        const candleData = candleMap[t.id] || candleMap['TRD-81816344-01'];
+
+        const dayTabs = dayTrades.length > 1 ? `
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 24px; border-bottom: 1px solid var(--border-subtle);">
+                ${dayTrades.map(tr => {
                     const s = String(tr.symbol || '').replace(/m$/i, '');
                     const isSel = tr.id === selectedJournalTradeId;
-                    const trGrade = (notesStore[tr.id] && notesStore[tr.id].grade) || tr.trade_grade || 'A+';
-                    return `
-                        <button type="button" class="journal-list-item ${isSel ? 'active' : ''}" onclick="selectJournalTrade('${tr.id}')">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <span style="font-weight: 800; font-size: 0.92rem; color: var(--text-primary);">${escapeHtml(s)} · ${escapeHtml(tr.type || 'BUY')}</span>
-                                <span style="font-family: var(--font-mono); font-weight: 700; font-size: 0.84rem; color: var(--green);">${escapeHtml(tr.final_r || '')}</span>
-                            </div>
-                            <div style="font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tr.setup_category || tr.setup_title || 'Strategy Setup')}</div>
-                            <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
-                                <span>${escapeHtml(tr.session || 'London / NY')} · Grade ${escapeHtml(trGrade)}</span>
-                                <span style="font-family: var(--font-mono);">+$${Number(tr.pnl || 0).toFixed(2)}</span>
-                            </div>
-                        </button>
-                    `;
+                    return `<button type="button" class="todays-pair-tab ${isSel ? 'active' : ''}" onclick="selectJournalTrade('${tr.id}')">${escapeHtml(s)} <span class="todays-pair-tab-r">${escapeHtml(tr.final_r || '')}</span></button>`;
                 }).join('')}
             </div>
+        ` : '';
 
-            <!-- RIGHT: DEEP TRADE REVIEW -->
-            <div class="apple-settings-card">
+        dayDetailHtml = `
+            <div id="journalDayDetailPanel" class="apple-settings-card" style="margin-top: 18px;">
+                ${dayTabs}
                 <div class="apple-chart-topbar">
                     <div class="apple-chart-identity">
                         <span class="apple-pair-title">${escapeHtml(cleanSym)}</span>
-                        <span class="apple-tf-pill">${escapeHtml(t.type || 'BUY')} · 15M</span>
-                        <span class="apple-return-inline">${escapeHtml(t.final_r || '+12.0R')} · +$${Number(t.pnl || 0).toFixed(2)}</span>
+                        <span class="apple-tf-pill">${escapeHtml(t.type || 'BUY')} · ${escapeHtml(journalSelectedDateKey)}</span>
+                        <span class="apple-return-inline">${escapeHtml(t.final_r || '')} ${t.pnl !== undefined ? `· ${Number(t.pnl) >= 0 ? '+' : '-'}$${Math.abs(Number(t.pnl)).toFixed(2)}` : ''}</span>
                     </div>
                     <div class="apple-chart-actions">
                         <div class="apple-segmented" id="journalChartSeg" role="tablist">
-                            <button type="button" role="tab" data-mode="setup" class="apple-seg-btn ${journalChartMode === 'setup' ? 'active' : ''}" onclick="setJournalChartMode('setup')">Setup</button>
-                            <button type="button" role="tab" data-mode="outcome" class="apple-seg-btn ${journalChartMode === 'outcome' ? 'active' : ''}" onclick="setJournalChartMode('outcome')">Outcome</button>
+                            <button type="button" role="tab" data-mode="setup" class="apple-seg-btn ${journalChartMode === 'setup' ? 'active' : ''}" onclick="setJournalChartMode('setup')">Before (Setup)</button>
+                            <button type="button" role="tab" data-mode="outcome" class="apple-seg-btn ${journalChartMode === 'outcome' ? 'active' : ''}" onclick="setJournalChartMode('outcome')">After (Outcome)</button>
                             <button type="button" role="tab" data-mode="replay" class="apple-seg-btn ${journalChartMode === 'replay' ? 'active' : ''}" onclick="setJournalChartMode('replay')">Replay</button>
                         </div>
                         <button type="button" class="apple-export-btn" onclick="window.LitmusAppleChart?.exportPng()">Export</button>
@@ -2668,7 +2778,7 @@ function renderLitmusJournal() {
                 <div id="appleChartOhlcReadout" class="apple-ohlc-bar"></div>
 
                 <div class="apple-canvas-wrap" style="height: 360px;">
-                    <canvas id="journalTradeCanvas" aria-label="${escapeHtml(cleanSym)} trade review chart"></canvas>
+                    <canvas id="journalTradeCanvas" aria-label="${escapeHtml(cleanSym)} before and after chart"></canvas>
                 </div>
 
                 <div id="appleReplayBar" class="apple-replay-bar ${journalChartMode === 'replay' ? '' : 'hidden'}">
@@ -2677,38 +2787,26 @@ function renderLitmusJournal() {
                     <span id="appleReplayLabel" class="apple-replay-label">24 / 55</span>
                 </div>
 
-                <!-- EXECUTION METRICS -->
                 <div class="apple-card-footer" style="border-bottom: 1px solid var(--border-subtle);">
                     <div class="apple-footer-metrics">
-                        <span>Entry <strong style="color:#0284c7;">${t.entry}</strong></span>
-                        <span>SL <strong style="color:var(--red);">${t.sl}</strong></span>
-                        <span>TP <strong style="color:var(--green);">${t.tp || t.exit}</strong></span>
-                        <span>Lots <strong>${t.lots}</strong></span>
-                        <span>Efficiency <strong style="color:var(--green);">${t.efficiency_score || '99%'}</strong></span>
+                        <span>Entry <strong style="color:#0284c7;">${t.entry ?? '--'}</strong></span>
+                        <span>SL <strong style="color:var(--red);">${t.sl ?? '--'}</strong></span>
+                        <span>TP <strong style="color:var(--green);">${t.tp || t.target || t.exit || '--'}</strong></span>
+                        <span>Lots <strong>${t.lots ?? '--'}</strong></span>
+                        <span>Session <strong>${escapeHtml(t.session || 'London / NY')}</strong></span>
                     </div>
-                    <span>${escapeHtml(t.session || 'London / NY')}</span>
                 </div>
 
-                <!-- SETUP THESIS, CHECKLIST & EDITABLE REFLECTION -->
                 <div class="strategy-playbook-grid">
                     <div class="strategy-playbook-cell">
-                        <div class="strategy-playbook-step">Pre-Entry Thesis</div>
-                        <p class="strategy-playbook-body">${escapeHtml(t.setup_context || t.setup_title || '')}</p>
-                        <div class="strategy-playbook-step" style="margin-top: 14px;">Execution & Management</div>
-                        <p class="strategy-playbook-body">${escapeHtml(t.in_trade_story || '')}</p>
+                        <div class="strategy-playbook-step">Before Entry & Setup</div>
+                        <p class="strategy-playbook-body">${escapeHtml(t.setup_context || t.setup_title || 'Automated strategy execution inside institutional POI.')}</p>
+                        <div class="strategy-playbook-step" style="margin-top: 14px;">After Outcome & Management</div>
+                        <p class="strategy-playbook-body">${escapeHtml(t.in_trade_story || 'Trade managed automatically by LitmusTrend stepped trailing rules.')}</p>
                     </div>
 
                     <div class="strategy-playbook-cell" style="border-right: none;">
-                        <div class="strategy-playbook-step">Rule Adherence</div>
-                        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;">
-                            ${(t.checklist || []).map(c => `
-                                <div style="font-size: 0.82rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
-                                    <span style="color: var(--green); font-weight: 800;">✓</span>
-                                    <span>${escapeHtml(c.rule)}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                             <span class="strategy-playbook-step" style="margin: 0;">Trader Notes & Grade</span>
                             <div style="display: inline-flex; align-items: center; gap: 6px;">
                                 <span id="journalNoteSavedStatus" style="font-size: 0.72rem; color: var(--green); font-weight: 600;"></span>
@@ -2717,16 +2815,67 @@ function renderLitmusJournal() {
                                 </select>
                             </div>
                         </div>
-                        <textarea class="journal-notes-textarea" placeholder="Write your post-trade observations, emotions, or lessons learned..." oninput="saveJournalTradeNote('${t.id}', this.value)">${escapeHtml(savedNote)}</textarea>
+                        <textarea class="journal-notes-textarea" placeholder="Write your observations or lessons for this trade..." oninput="saveJournalTradeNote('${t.id}', this.value)">${escapeHtml(savedNote)}</textarea>
                     </div>
                 </div>
             </div>
+        `;
+        if (candleData && window.LitmusAppleChart) {
+            mountChartTask = { t, candleData };
+        }
+    }
+
+    container.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" class="apple-back-btn" onclick="backToJournalAccounts()">← All Accounts</button>
+                <span style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">${escapeHtml(acc.name || acc.login)}</span>
+                ${acc.isLoggedOut ? '<span class="history-acc-tag">Logged Out</span>' : ''}
+            </div>
+            <div class="apple-footer-metrics" style="font-size: 0.82rem;">
+                <span>Trades <strong>${monthTrades.length}</strong></span>
+                <span>Win Rate <strong>${mWinRate}%</strong></span>
+                <span>Net <strong class="${mTotalPnl >= 0 ? 'text-green' : 'text-red'}">${mTotalPnl >= 0 ? '+' : '-'}$${Math.abs(mTotalPnl).toFixed(2)}</strong></span>
+            </div>
         </div>
+
+        <div class="apple-cal-card" id="journalSwipeCalendar">
+            <div class="apple-cal-topbar">
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Swipe left/right or use arrows to change month</span>
+                <div class="apple-cal-nav">
+                    <button type="button" class="apple-cal-arrow" onclick="shiftJournalMonth(-1)" aria-label="Previous month">‹</button>
+                    <span class="apple-cal-month-label">${monthNames[journalCalMonth]} ${journalCalYear}</span>
+                    <button type="button" class="apple-cal-arrow" onclick="shiftJournalMonth(1)" aria-label="Next month">›</button>
+                </div>
+            </div>
+            <div class="apple-cal-weekdays">
+                ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="apple-cal-weekday">${d}</div>`).join('')}
+            </div>
+            <div class="apple-cal-grid">
+                ${cellsHtml.join('')}
+            </div>
+        </div>
+
+        ${dayDetailHtml}
     `;
 
-    if (candleData && window.LitmusAppleChart) {
+    // Attach swipe gesture on the calendar card
+    const calCard = document.getElementById('journalSwipeCalendar');
+    if (calCard) {
+        calCard.onpointerdown = (e) => { journalSwipeStartX = e.clientX; };
+        calCard.onpointerup = (e) => {
+            if (journalSwipeStartX === null) return;
+            const dx = e.clientX - journalSwipeStartX;
+            journalSwipeStartX = null;
+            if (Math.abs(dx) > 50) {
+                shiftJournalMonth(dx < 0 ? 1 : -1);
+            }
+        };
+    }
+
+    if (mountChartTask) {
         requestAnimationFrame(() => {
-            window.LitmusAppleChart.mount('journalTradeCanvas', t, candleData, journalChartMode);
+            window.LitmusAppleChart.mount('journalTradeCanvas', mountChartTask.t, mountChartTask.candleData, journalChartMode);
         });
     }
 }

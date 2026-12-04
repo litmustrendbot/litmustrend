@@ -5302,6 +5302,93 @@ body.dark-theme .table-best-badge {
     border-radius: 999px;
 }
 
+.journal-analytics-row {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 18px;
+}
+
+@media (max-width: 900px) {
+    .journal-analytics-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.journal-equity-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.journal-split-layout {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+@media (max-width: 1020px) {
+    .journal-split-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.journal-list-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-main);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: background-color 0.14s ease;
+}
+
+.journal-list-item:last-child {
+    border-bottom: none;
+}
+
+.journal-list-item:hover {
+    background: var(--bg-surface-secondary);
+}
+
+.journal-list-item.active {
+    background: var(--green-bg);
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+.journal-notes-textarea {
+    width: 100%;
+    min-height: 86px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface-secondary);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.journal-notes-textarea:focus {
+    border-color: var(--green);
+    background: var(--bg-surface);
+}
+
 .strategy-diagram-wrap {
     padding: 20px 24px;
     border-bottom: 1px solid var(--border-subtle);

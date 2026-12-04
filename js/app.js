@@ -2445,143 +2445,290 @@ function renderTodaysTrades() {
     }
 }
 
-// --- INSTITUTIONAL TRADE JOURNAL ---
+// --- INSTITUTIONAL TRADE JOURNAL (APPLE-STYLE MASTER-DETAIL + EQUITY CURVE) ---
+let selectedJournalTradeId = 'TRD-81816344-01';
+let journalChartMode = 'outcome';
+
+function getJournalNotesStore() {
+    try {
+        return JSON.parse(localStorage.getItem('litmus_journal_notes') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveJournalTradeNote(tradeId, noteText) {
+    const store = getJournalNotesStore();
+    if (!store[tradeId]) store[tradeId] = {};
+    store[tradeId].note = noteText;
+    store[tradeId].updatedAt = new Date().toISOString();
+    localStorage.setItem('litmus_journal_notes', JSON.stringify(store));
+    const statusEl = document.getElementById('journalNoteSavedStatus');
+    if (statusEl) statusEl.innerText = 'Saved';
+}
+
+function setJournalTradeGrade(tradeId, grade) {
+    const store = getJournalNotesStore();
+    if (!store[tradeId]) store[tradeId] = {};
+    store[tradeId].grade = grade;
+    localStorage.setItem('litmus_journal_notes', JSON.stringify(store));
+    renderLitmusJournal();
+    showLitmusToast(`Trade grade set to ${grade}`);
+}
+
+function selectJournalTrade(tradeId) {
+    selectedJournalTradeId = tradeId;
+    renderLitmusJournal();
+}
+
+function setJournalChartMode(mode) {
+    journalChartMode = mode;
+    document.querySelectorAll('#journalChartSeg .apple-seg-btn').forEach(btn => {
+        const isMatch = btn.dataset.mode === mode;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+    const replayBar = document.getElementById('appleReplayBar');
+    if (replayBar) replayBar.classList.toggle('hidden', mode !== 'replay');
+    window.LitmusAppleChart?.setMode(mode);
+}
+
 function filterJournal(sym) {
     activeJournalFilter = sym;
-
-    const btnAll = document.getElementById('jFilterAll');
-    const btnGold = document.getElementById('jFilterGold');
-    const btnGbp = document.getElementById('jFilterGbp');
-    [btnAll, btnGold, btnGbp].forEach(b => b && b.classList.remove('active'));
-
-    if (sym === 'ALL' && btnAll) btnAll.classList.add('active');
-    else if (sym === 'XAUUSD' && btnGold) btnGold.classList.add('active');
-    else if (sym === 'GBPUSD' && btnGbp) btnGbp.classList.add('active');
-
     renderLitmusJournal();
+}
+
+function renderJournalEquityCurve(trades) {
+    const pts = [0];
+    let cumR = 0;
+    trades.forEach(t => {
+        cumR += parseFloat(String(t.final_r || '0').replace('+', '').replace('R', '')) || 0;
+        pts.push(cumR);
+    });
+    const maxR = Math.max(1, ...pts);
+    const minR = Math.min(0, ...pts);
+    const span = Math.max(1, maxR - minR);
+    const w = 240, h = 58, pad = 6;
+    const coords = pts.map((v, i) => {
+        const x = pad + (i / Math.max(1, pts.length - 1)) * (w - pad * 2);
+        const y = pad + (1 - (v - minR) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const pathD = `M ${coords.join(' L ')}`;
+    const areaD = `${pathD} L ${(w - pad).toFixed(1)},${(h - pad).toFixed(1)} L ${pad},${(h - pad).toFixed(1)} Z`;
+    return `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="58" aria-label="Cumulative R equity curve" style="display:block;">
+            <defs>
+                <linearGradient id="jEqGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#16a34a" stop-opacity="0.24"/>
+                    <stop offset="100%" stop-color="#16a34a" stop-opacity="0.01"/>
+                </linearGradient>
+            </defs>
+            <path d="${areaD}" fill="url(#jEqGrad)"/>
+            <path d="${pathD}" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    `;
 }
 
 function renderLitmusJournal() {
     const container = document.getElementById('ltJournalContainer');
     if (!container) return;
 
-    const filtered = DEFAULT_LITMUS_TRADES.filter(t => {
+    const acc = accounts.find(a => a.id === selectedAccountId);
+    const allTrades = (acc && Array.isArray(acc.trades) && acc.trades.length > 0) ? acc.trades : DEFAULT_LITMUS_TRADES;
+
+    const filtered = allTrades.filter(t => {
         if (activeJournalFilter === 'ALL') return true;
-        return t.symbol.toUpperCase().includes(activeJournalFilter.toUpperCase());
+        return String(t.symbol || '').toUpperCase().includes(activeJournalFilter.toUpperCase());
     });
 
-    // Update KPI bar
-    const kpiCount = document.getElementById('jKpiTradesCount');
-    if (kpiCount) kpiCount.innerText = `${filtered.length} Trade${filtered.length === 1 ? '' : 's'}`;
-
-    let totalR = 0;
-    let totalPnl = 0;
+    let totalR = 0, totalPnl = 0, wins = 0, grossWin = 0, grossLoss = 0;
     filtered.forEach(t => {
-        const numR = parseFloat(String(t.final_r).replace('+', '').replace('R', '')) || 0;
+        const numR = parseFloat(String(t.final_r || '0').replace('+', '').replace('R', '')) || 0;
+        const pnl = Number(t.pnl) || 0;
         totalR += numR;
-        totalPnl += Number(t.pnl) || 0;
+        totalPnl += pnl;
+        if (numR > 0 || pnl > 0) { wins++; grossWin += Math.max(0, pnl); }
+        else { grossLoss += Math.abs(pnl); }
     });
-
-    const kpiNetR = document.getElementById('jKpiNetReturn');
-    if (kpiNetR) kpiNetR.innerText = `+${totalR.toFixed(1)} R`;
-
-    const kpiNetPnl = document.getElementById('jKpiNetPnl');
-    if (kpiNetPnl) kpiNetPnl.innerText = `+$${totalPnl.toFixed(2)} Account Net`;
-
-    const kpiAvgR = document.getElementById('jKpiAvgR');
-    if (kpiAvgR) {
-        const avg = filtered.length > 0 ? (totalR / filtered.length).toFixed(1) : '0.0';
-        kpiAvgR.innerText = `+${avg} R`;
-    }
+    const count = filtered.length;
+    const winRate = count > 0 ? ((wins / count) * 100).toFixed(0) : '0';
+    const avgR = count > 0 ? (totalR / count).toFixed(1) : '0.0';
+    const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
 
     if (filtered.length === 0) {
-        container.innerHTML = `
-            <div style="background: var(--bg-surface); border: 1px dashed var(--border); border-radius: 14px; padding: 40px; text-align: center; color: var(--text-muted);">
-                <p style="margin: 0; font-size: 0.95rem; font-weight: 600;">No trades logged for this filter category.</p>
-            </div>
-        `;
+        container.innerHTML = `<div class="apple-settings-card" style="padding: 40px; text-align: center; color: var(--text-muted);">No trades logged for ${escapeHtml(activeJournalFilter)}.</div>`;
         return;
     }
 
-    container.innerHTML = filtered.map(t => {
-        const sym = String(t.symbol).replace('m', '');
-        return `
-            <div class="journal-trade-card">
-                <!-- TOP ROW: TICKER, STATUS, GRADE & PNL -->
-                <div class="journal-card-top-row">
-                    <div class="journal-asset-meta">
-                        <span class="journal-ticker">${sym}</span>
-                        <span class="journal-status-pill">${t.status} ${t.final_r}</span>
-                        <span class="journal-grade-pill">Grade: ${t.trade_grade}</span>
-                        <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">${t.session}</span>
+    if (!filtered.some(t => t.id === selectedJournalTradeId)) {
+        selectedJournalTradeId = filtered[0].id;
+    }
+    const t = filtered.find(tr => tr.id === selectedJournalTradeId) || filtered[0];
+    const cleanSym = String(t.symbol || 'XAUUSD').replace(/m$/i, '').toUpperCase();
+    const notesStore = getJournalNotesStore();
+    const savedMeta = notesStore[t.id] || {};
+    const activeGrade = savedMeta.grade || t.trade_grade || 'A+';
+    const savedNote = savedMeta.note !== undefined ? savedMeta.note : '';
+
+    const candleMap = window.LITMUS_TRADE_CANDLES || {};
+    const candleData = candleMap[t.id] || candleMap['TRD-81816344-01'];
+
+    container.innerHTML = `
+        <!-- 1. ANALYTICS & EQUITY CURVE -->
+        <div class="journal-analytics-row">
+            <div class="apple-settings-card" style="padding: 18px 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div class="apple-segmented" role="tablist" aria-label="Filter journal by pair">
+                        ${[
+                            { id: 'ALL', label: 'All' },
+                            { id: 'XAUUSD', label: 'XAUUSD' },
+                            { id: 'GBPUSD', label: 'GBPUSD' },
+                            { id: 'EURUSD', label: 'EURUSD' }
+                        ].map(f => `<button type="button" class="apple-seg-btn ${activeJournalFilter === f.id ? 'active' : ''}" onclick="filterJournal('${f.id}')">${f.label}</button>`).join('')}
                     </div>
-                    <span class="journal-pnl-pill">+$${Number(t.pnl).toFixed(2)} USD</span>
+                    <span style="font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums;">${count} setup${count === 1 ? '' : 's'}</span>
                 </div>
 
-                <!-- SUBTITLE -->
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <span style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary);">${t.setup_title}</span>
-                    <span style="font-size: 0.76rem; color: var(--text-muted);">Efficiency Score: <strong style="color: var(--accent);">${t.efficiency_score}</strong></span>
-                </div>
-
-                <!-- BEFORE & AFTER SNAPSHOTS COMPARISON WITH LIGHTBOX -->
-                <div class="trade-snapshots-compare">
-                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_before}', '${sym} • Before Entry Setup', '15M POI Imbalance & Liquidity Sweep Analysis')">
-                        <img src="${t.snapshot_before}" alt="${sym} Before">
-                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
-                        <div class="snapshot-label">
-                            <span style="color: #0284c7;">📸 BEFORE SETUP (15M POI Analysis)</span>
-                            <span>Limit Fill: <strong>${t.entry}</strong></span>
-                        </div>
+                <div class="live-metrics-strip" style="padding: 4px 0 0; gap: 16px;">
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Net Return</span>
+                        <span class="live-metric-val text-green" style="font-size: 1.25rem;">+${totalR.toFixed(1)}R</span>
                     </div>
-                    <div class="snapshot-box" onclick="openSnapshotLightbox('${t.snapshot_after}', '${sym} • After Outcome', '${t.final_r} Target Hit via Stepped Trailing Stop')">
-                        <img src="${t.snapshot_after}" alt="${sym} After">
-                        <div class="snapshot-overlay-zoom">🔍 Fullscreen</div>
-                        <div class="snapshot-label">
-                            <span style="color: var(--green);">🎯 AFTER OUTCOME (${t.final_r} Target Hit)</span>
-                            <span>Exit: <strong>${t.exit}</strong></span>
-                        </div>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Net Profit</span>
+                        <span class="live-metric-val text-green" style="font-size: 1.25rem;">+$${totalPnl.toFixed(2)}</span>
                     </div>
-                </div>
-
-                <!-- EXECUTION METRICS GRID -->
-                <div class="journal-metrics-grid">
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Direction</span>
-                        <span class="j-cell-val" style="color: var(--green);">${t.type}</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Win Rate</span>
+                        <span class="live-metric-val" style="font-size: 1.25rem;">${winRate}%</span>
                     </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Volume</span>
-                        <span class="j-cell-val">${t.lots} Lots</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Expectancy</span>
+                        <span class="live-metric-val" style="font-size: 1.25rem;">+${avgR}R</span>
                     </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Entry</span>
-                        <span class="j-cell-val">${t.entry}</span>
-                    </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Stop Loss</span>
-                        <span class="j-cell-val" style="color: #ef4444;">${t.sl}</span>
-                    </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Take Profit</span>
-                        <span class="j-cell-val">${t.tp}</span>
-                    </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Exit</span>
-                        <span class="j-cell-val">${t.exit}</span>
-                    </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Setup Category</span>
-                        <span class="j-cell-val" style="font-size: 0.78rem;">${t.setup_category}</span>
-                    </div>
-                    <div class="journal-metric-cell">
-                        <span class="j-cell-label">Efficiency</span>
-                        <span class="j-cell-val" style="color: var(--accent);">${t.efficiency_score}</span>
+                    <div class="live-metric-cell">
+                        <span class="live-metric-label">Profit Factor</span>
+                        <span class="live-metric-val" style="font-size: 1.25rem;">${pf}</span>
                     </div>
                 </div>
             </div>
-        `;
-    }).join('');
+
+            <div class="journal-equity-card">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Equity Curve</span>
+                    <span style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--green);">+${totalR.toFixed(1)}R</span>
+                </div>
+                ${renderJournalEquityCurve(filtered)}
+            </div>
+        </div>
+
+        <!-- 2. MASTER-DETAIL TRADE LOG & REVIEW -->
+        <div class="journal-split-layout">
+            <!-- LEFT: TRADE LIST -->
+            <div class="apple-settings-card">
+                ${filtered.map(tr => {
+                    const s = String(tr.symbol || '').replace(/m$/i, '');
+                    const isSel = tr.id === selectedJournalTradeId;
+                    const trGrade = (notesStore[tr.id] && notesStore[tr.id].grade) || tr.trade_grade || 'A+';
+                    return `
+                        <button type="button" class="journal-list-item ${isSel ? 'active' : ''}" onclick="selectJournalTrade('${tr.id}')">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-weight: 800; font-size: 0.92rem; color: var(--text-primary);">${escapeHtml(s)} · ${escapeHtml(tr.type || 'BUY')}</span>
+                                <span style="font-family: var(--font-mono); font-weight: 700; font-size: 0.84rem; color: var(--green);">${escapeHtml(tr.final_r || '')}</span>
+                            </div>
+                            <div style="font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tr.setup_category || tr.setup_title || 'Strategy Setup')}</div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
+                                <span>${escapeHtml(tr.session || 'London / NY')} · Grade ${escapeHtml(trGrade)}</span>
+                                <span style="font-family: var(--font-mono);">+$${Number(tr.pnl || 0).toFixed(2)}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+
+            <!-- RIGHT: DEEP TRADE REVIEW -->
+            <div class="apple-settings-card">
+                <div class="apple-chart-topbar">
+                    <div class="apple-chart-identity">
+                        <span class="apple-pair-title">${escapeHtml(cleanSym)}</span>
+                        <span class="apple-tf-pill">${escapeHtml(t.type || 'BUY')} · 15M</span>
+                        <span class="apple-return-inline">${escapeHtml(t.final_r || '+12.0R')} · +$${Number(t.pnl || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="apple-chart-actions">
+                        <div class="apple-segmented" id="journalChartSeg" role="tablist">
+                            <button type="button" role="tab" data-mode="setup" class="apple-seg-btn ${journalChartMode === 'setup' ? 'active' : ''}" onclick="setJournalChartMode('setup')">Setup</button>
+                            <button type="button" role="tab" data-mode="outcome" class="apple-seg-btn ${journalChartMode === 'outcome' ? 'active' : ''}" onclick="setJournalChartMode('outcome')">Outcome</button>
+                            <button type="button" role="tab" data-mode="replay" class="apple-seg-btn ${journalChartMode === 'replay' ? 'active' : ''}" onclick="setJournalChartMode('replay')">Replay</button>
+                        </div>
+                        <button type="button" class="apple-export-btn" onclick="window.LitmusAppleChart?.exportPng()">Export</button>
+                    </div>
+                </div>
+
+                <div id="appleChartOhlcReadout" class="apple-ohlc-bar"></div>
+
+                <div class="apple-canvas-wrap" style="height: 360px;">
+                    <canvas id="journalTradeCanvas" aria-label="${escapeHtml(cleanSym)} trade review chart"></canvas>
+                </div>
+
+                <div id="appleReplayBar" class="apple-replay-bar ${journalChartMode === 'replay' ? '' : 'hidden'}">
+                    <button type="button" id="btnAppleReplayPlay" class="apple-replay-btn" onclick="window.LitmusAppleChart?.toggleReplay()">▶ Play</button>
+                    <input type="range" id="appleReplaySlider" class="apple-replay-slider" min="8" max="55" value="24" oninput="window.LitmusAppleChart?.scrubReplay(this.value)">
+                    <span id="appleReplayLabel" class="apple-replay-label">24 / 55</span>
+                </div>
+
+                <!-- EXECUTION METRICS -->
+                <div class="apple-card-footer" style="border-bottom: 1px solid var(--border-subtle);">
+                    <div class="apple-footer-metrics">
+                        <span>Entry <strong style="color:#0284c7;">${t.entry}</strong></span>
+                        <span>SL <strong style="color:var(--red);">${t.sl}</strong></span>
+                        <span>TP <strong style="color:var(--green);">${t.tp || t.exit}</strong></span>
+                        <span>Lots <strong>${t.lots}</strong></span>
+                        <span>Efficiency <strong style="color:var(--green);">${t.efficiency_score || '99%'}</strong></span>
+                    </div>
+                    <span>${escapeHtml(t.session || 'London / NY')}</span>
+                </div>
+
+                <!-- SETUP THESIS, CHECKLIST & EDITABLE REFLECTION -->
+                <div class="strategy-playbook-grid">
+                    <div class="strategy-playbook-cell">
+                        <div class="strategy-playbook-step">Pre-Entry Thesis</div>
+                        <p class="strategy-playbook-body">${escapeHtml(t.setup_context || t.setup_title || '')}</p>
+                        <div class="strategy-playbook-step" style="margin-top: 14px;">Execution & Management</div>
+                        <p class="strategy-playbook-body">${escapeHtml(t.in_trade_story || '')}</p>
+                    </div>
+
+                    <div class="strategy-playbook-cell" style="border-right: none;">
+                        <div class="strategy-playbook-step">Rule Adherence</div>
+                        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;">
+                            ${(t.checklist || []).map(c => `
+                                <div style="font-size: 0.82rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
+                                    <span style="color: var(--green); font-weight: 800;">✓</span>
+                                    <span>${escapeHtml(c.rule)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <span class="strategy-playbook-step" style="margin: 0;">Trader Notes & Grade</span>
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <span id="journalNoteSavedStatus" style="font-size: 0.72rem; color: var(--green); font-weight: 600;"></span>
+                                <select aria-label="Trade grade" onchange="setJournalTradeGrade('${t.id}', this.value)" style="border: 1px solid var(--border); background: var(--bg-surface-secondary); color: var(--text-primary); border-radius: 6px; padding: 2px 8px; font-size: 0.76rem; font-weight: 700;">
+                                    ${['A+', 'A', 'B', 'C'].map(g => `<option value="${g}" ${activeGrade === g ? 'selected' : ''}>Grade ${g}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <textarea class="journal-notes-textarea" placeholder="Write your post-trade observations, emotions, or lessons learned..." oninput="saveJournalTradeNote('${t.id}', this.value)">${escapeHtml(savedNote)}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    if (candleData && window.LitmusAppleChart) {
+        requestAnimationFrame(() => {
+            window.LitmusAppleChart.mount('journalTradeCanvas', t, candleData, journalChartMode);
+        });
+    }
 }
 
 // --- SNAPSHOT LIGHTBOX FUNCTIONS ---

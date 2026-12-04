@@ -100,11 +100,20 @@ class LitmusCloudEngine {
                     addEngineLog(`Account ${account.login || accId} Synchronized with Broker! Scanning active on: ${SYMBOLS.join(', ')}...`);
 
                     let accStrategy = 'The Big Boys 4H';
+                    let accRiskPercent = RISK_PERCENT;
+                    let accIsPaused = false;
+                    let accInstruments = SYMBOLS;
                     try {
                         const syncRes = await fetch(`https://litmustrend.vercel.app/api/portal/sync?login=${account.login}`);
                         if (syncRes.ok) {
-                            const syncData = await syncRes.json();
+                            const syncJson = await syncRes.json();
+                            const syncData = (syncJson && syncJson.data) ? syncJson.data : syncJson;
                             if (syncData && syncData.strategy) accStrategy = syncData.strategy;
+                            if (syncData && Number(syncData.riskPercent) > 0) accRiskPercent = Number(syncData.riskPercent);
+                            if (syncData && syncData.isPaused !== undefined) accIsPaused = Boolean(syncData.isPaused);
+                            if (syncData && Array.isArray(syncData.instruments) && syncData.instruments.length > 0) {
+                                accInstruments = syncData.instruments;
+                            }
                         }
                     } catch (e) {}
 
@@ -113,9 +122,13 @@ class LitmusCloudEngine {
                         login: account.login,
                         server: account.server,
                         strategy: accStrategy,
+                        riskPercent: accRiskPercent,
+                        isPaused: accIsPaused,
+                        instruments: accInstruments,
                         state: 'CONNECTED',
                         symbols: SYMBOLS,
-                        connectedAt: Date.now()
+                        connectedAt: Date.now(),
+                        localSettingsUpdatedAt: 0
                     });
 
                     // Initialize symbol zones & subscribe to market data
@@ -441,6 +454,11 @@ class LitmusCloudEngine {
 
         try {
             const terminalState = connection.terminalState;
+            const attached = this.attachedAccounts.find(a => a.id === account.id || String(a.login) === String(account.login));
+            if (attached && (!this.lastSettingsSyncTime || Date.now() - this.lastSettingsSyncTime >= 60000)) {
+                this.lastSettingsSyncTime = Date.now();
+                await this.refreshAccountSettings(attached);
+            }
 
             for (const sym of SYMBOLS) {
                 // 1. Fetch live quote from subscribed streaming state
@@ -504,8 +522,34 @@ class LitmusCloudEngine {
         }
     }
 
+    async refreshAccountSettings(attached) {
+        if (!attached || !attached.login) return;
+        try {
+            const syncRes = await fetch(`https://litmustrend.vercel.app/api/portal/sync?login=${encodeURIComponent(attached.login)}`);
+            if (!syncRes.ok) return;
+            const syncJson = await syncRes.json();
+            const syncData = (syncJson && syncJson.data) ? syncJson.data : syncJson;
+            if (!syncData) return;
+            if (attached.localSettingsUpdatedAt && (syncData.lastSync || 0) <= attached.localSettingsUpdatedAt) {
+                return;
+            }
+            if (syncData.strategy) attached.strategy = syncData.strategy;
+            if (Number(syncData.riskPercent) > 0) attached.riskPercent = Number(syncData.riskPercent);
+            if (syncData.isPaused !== undefined) attached.isPaused = Boolean(syncData.isPaused);
+            if (Array.isArray(syncData.instruments) && syncData.instruments.length > 0) {
+                attached.instruments = syncData.instruments;
+            }
+        } catch (e) {}
+    }
+
     async evaluateSetup(account, connection, symbol, currentPrice) {
         try {
+            const attached = this.attachedAccounts.find(a => a.id === account.id || String(a.login) === String(account.login));
+            if (attached && attached.isPaused) {
+                return;
+            }
+            const accRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
+
             const zones = this.zones[symbol] || [];
             if (zones.length === 0) return;
 
@@ -538,7 +582,6 @@ class LitmusCloudEngine {
             const isBear5M = cl1 < o1;
 
             // Strategy filter: for New Strategy (D1), require price to align with Previous Day Close
-            const attached = this.attachedAccounts.find(a => a.id === account.id || String(a.login) === String(account.login));
             const isD1 = attached && attached.strategy && (attached.strategy.includes('D1') || attached.strategy.includes('New Strategy'));
             const pdc = this.dailyClose[symbol] || 0;
 
@@ -586,13 +629,13 @@ class LitmusCloudEngine {
                             slPrice = parseFloat(slPrice.toFixed(2));
 
                             const riskDist = slPrice - entryPrice;
-                            const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, RISK_PERCENT);
+                            const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);
                             if (!lots || lots <= 0) {
                                 addEngineLog(`[ORDER SKIPPED] Lot size calculated as 0 for ${symbol}`);
                                 break;
                             }
 
-                            addEngineLog(`[ORDER EXECUTION] Placing SELL on ${symbol} | Lots: ${lots} | SL: ${slPrice} | Risk Dist: ${riskDist.toFixed(2)}`);
+                            addEngineLog(`[ORDER EXECUTION] Placing SELL on ${symbol} | Risk: ${accRisk}% | Lots: ${lots} | SL: ${slPrice} | Risk Dist: ${riskDist.toFixed(2)}`);
                             const result = await connection.createMarketSellOrder(symbol, lots, slPrice, 0, {
                                 comment: `Ladder5M Risk:${riskDist.toFixed(2)}`,
                                 magic: MAGIC_NUMBER
@@ -646,13 +689,13 @@ class LitmusCloudEngine {
                             slPrice = parseFloat(slPrice.toFixed(2));
 
                             const riskDist = entryPrice - slPrice;
-                            const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, RISK_PERCENT);
+                            const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);
                             if (!lots || lots <= 0) {
                                 addEngineLog(`[ORDER SKIPPED] Lot size calculated as 0 for ${symbol}`);
                                 break;
                             }
 
-                            addEngineLog(`[ORDER EXECUTION] Placing BUY on ${symbol} | Lots: ${lots} | SL: ${slPrice} | Risk Dist: ${riskDist.toFixed(2)}`);
+                            addEngineLog(`[ORDER EXECUTION] Placing BUY on ${symbol} | Risk: ${accRisk}% | Lots: ${lots} | SL: ${slPrice} | Risk Dist: ${riskDist.toFixed(2)}`);
                             const result = await connection.createMarketBuyOrder(symbol, lots, slPrice, 0, {
                                 comment: `Ladder5M Risk:${riskDist.toFixed(2)}`,
                                 magic: MAGIC_NUMBER
@@ -787,6 +830,52 @@ if (require.main === module) {
             return res.end();
         }
 
+        if (req.url === '/settings' && req.method === 'POST') {
+            let bodyStr = '';
+            req.on('data', chunk => { bodyStr += chunk; });
+            req.on('end', () => {
+                try {
+                    const body = bodyStr ? JSON.parse(bodyStr) : {};
+                    const { login, strategy, riskPercent, instruments, isPaused } = body;
+                    if (!engine || !engine.attachedAccounts || engine.attachedAccounts.length === 0) {
+                        res.writeHead(404, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: 'No attached broker accounts found' }));
+                    }
+                    const attached = login
+                        ? engine.attachedAccounts.find(a => String(a.login) === String(login))
+                        : engine.attachedAccounts[0];
+                    if (!attached) {
+                        res.writeHead(404, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: `Account ${login} not attached` }));
+                    }
+                    if (strategy) attached.strategy = strategy;
+                    if (riskPercent !== undefined && Number(riskPercent) > 0) {
+                        attached.riskPercent = Number(riskPercent);
+                    }
+                    if (Array.isArray(instruments) && instruments.length > 0) {
+                        attached.instruments = instruments;
+                    }
+                    if (isPaused !== undefined) {
+                        attached.isPaused = Boolean(isPaused);
+                    }
+                    attached.localSettingsUpdatedAt = Date.now();
+                    addEngineLog(`[SETTINGS UPDATED] Account ${attached.login} | Strategy: ${attached.strategy} | Risk: ${attached.riskPercent}% | Paused: ${attached.isPaused}`);
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({
+                        success: true,
+                        login: attached.login,
+                        strategy: attached.strategy,
+                        riskPercent: attached.riskPercent,
+                        isPaused: attached.isPaused
+                    }));
+                } catch (err) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, error: err.message }));
+                }
+            });
+            return;
+        }
+
         if (req.url === '/test-trade' && req.method === 'POST') {
             try {
                 if (!engine || !engine.attachedAccounts || engine.attachedAccounts.length === 0) {
@@ -808,11 +897,12 @@ if (require.main === module) {
                 const terminalState = connection.terminalState;
                 const price = terminalState ? terminalState.price(sym) : null;
                 const entryPrice = (price && price.ask) ? price.ask : (engine.lastPrices[sym] ? engine.lastPrices[sym].ask : 3902.0);
-                const slDist = 1.50; // $1.50 risk distance for 2% test trade
+                const slDist = 1.50;
                 const slPrice = Number((entryPrice - slDist).toFixed(3));
+                const testRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
 
-                const lots = engine.calculateLotSize(connection, sym, entryPrice, slPrice, RISK_PERCENT);
-                addEngineLog(`[TEST TRADE TRIGGERED] Placing 2% BUY on ${sym} | Lots: ${lots} | Entry: ${entryPrice} | SL: ${slPrice} | Risk Dist: ${slDist}`);
+                const lots = engine.calculateLotSize(connection, sym, entryPrice, slPrice, testRisk);
+                addEngineLog(`[TEST TRADE TRIGGERED] Placing ${testRisk}% BUY on ${sym} | Lots: ${lots} | Entry: ${entryPrice} | SL: ${slPrice} | Risk Dist: ${slDist}`);
 
                 const result = await connection.createMarketBuyOrder(sym, lots, slPrice, 0, {
                     comment: `Ladder5M Risk:${slDist.toFixed(2)}`,

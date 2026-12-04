@@ -773,13 +773,38 @@ function startLiveSync() {
     startWatchdogTelemetry();
 }
 
-// --- 5. ACCOUNT ACTIONS (PAUSE / REMOVE) ---
+// --- 5. ACCOUNT ACTIONS (PAUSE / REMOVE / SETTINGS SYNC) ---
+function syncAccountSettingsToBackend(acc) {
+    if (!acc || !acc.login) return;
+    const payload = {
+        login: acc.login,
+        server: acc.server,
+        strategy: acc.strategy,
+        riskPercent: acc.riskPercent !== undefined ? Number(acc.riskPercent) : 2.0,
+        instruments: Array.isArray(acc.instruments) ? acc.instruments : [acc.instrument || 'XAUUSD'],
+        isPaused: Boolean(acc.isPaused)
+    };
+
+    fetch(`${API_BASE_URL}/api/portal/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).catch(err => console.log('Portal settings sync offline note:', err));
+
+    fetch('https://litmustrend.onrender.com/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).catch(err => console.log('Engine settings sync offline note:', err));
+}
+
 function toggleCurrentAccountPause() {
     const acc = accounts.find(a => a.id === selectedAccountId);
     if (!acc) return;
 
     acc.isPaused = !acc.isPaused;
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
 
     const pauseBtn = document.getElementById('btnTogglePause');
     if (pauseBtn) {
@@ -1226,17 +1251,7 @@ function toggleAccountStrategy() {
     saveAccounts();
     renderSidebar();
     selectAccount(acc.id);
-
-    // Sync strategy switch dynamically to backend API
-    fetch(`${API_BASE_URL}/api/portal/sync`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            login: acc.login,
-            server: acc.server,
-            strategy: acc.strategy
-        })
-    }).catch(err => console.log('Strategy sync offline note:', err));
+    syncAccountSettingsToBackend(acc);
 }
 
 function quickSelectBroker(brokerName, e) {
@@ -3095,6 +3110,7 @@ function setManagerAccountStrategy(strategyValue) {
     if (!acc) return;
     acc.strategy = strategyValue;
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
     renderSidebar();
     renderAccountManager();
     if (selectedAccountId === acc.id) {
@@ -3107,11 +3123,22 @@ function setManagerAccountStrategy(strategyValue) {
 function setManagerRiskPreset(pct) {
     const acc = accounts.find(a => a.id === managerSelectedAccountId);
     if (!acc) return;
-    acc.riskPercent = pct;
+    const parsed = parseFloat(pct);
+    if (isNaN(parsed) || parsed <= 0) return;
+    const cleanPct = Math.min(20, Math.max(0.1, Number(parsed.toFixed(2))));
+    acc.riskPercent = cleanPct;
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
     renderSidebar();
     renderAccountManager();
-    showLitmusToast(`Risk updated to ${pct}%`);
+    if (selectedAccountId === acc.id) {
+        const testTradeBtn = document.getElementById('btnTestTrade');
+        if (testTradeBtn) {
+            testTradeBtn.innerHTML = `<span>⚡ Test ${cleanPct}% Trade</span>`;
+            testTradeBtn.setAttribute('title', `Place a live ${cleanPct}% test trade on Gold to verify real broker execution`);
+        }
+    }
+    showLitmusToast(`Risk updated to ${cleanPct}%`);
 }
 
 function toggleManagerQuickInstrument(symbol) {
@@ -3135,6 +3162,7 @@ function toggleManagerQuickInstrument(symbol) {
     }
     acc.instrument = acc.instruments[0];
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
     renderSidebar();
     renderAccountManager();
     showLitmusToast(`Instruments updated: ${acc.instruments.join(', ')}`);
@@ -3164,6 +3192,7 @@ function addManagerCustomSymbol() {
     acc.instrument = acc.instruments[0];
     input.value = '';
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
     renderSidebar();
     renderAccountManager();
     showLitmusToast(`Added ${raw}`);
@@ -3175,6 +3204,7 @@ function toggleManagerAccountPause() {
 
     acc.isPaused = !acc.isPaused;
     saveAccounts();
+    syncAccountSettingsToBackend(acc);
     renderSidebar();
     renderAccountManager();
 

@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
         try {
             const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-            const { login, server, balance, equity, currency, activeTrade, closedTrade, strategy, event } = body || {};
+            const { login, server, balance, equity, currency, activeTrade, closedTrade, strategy, riskPercent, instruments, isPaused, event } = body || {};
 
             if (!login) {
                 return res.status(400).json({ success: false, error: 'Login ID required' });
@@ -27,6 +27,9 @@ module.exports = async (req, res) => {
                     login: key,
                     server: server || '',
                     strategy: strategy || 'The Big Boys 4H',
+                    riskPercent: (riskPercent !== undefined && Number(riskPercent) > 0) ? Number(riskPercent) : 2.0,
+                    instruments: Array.isArray(instruments) && instruments.length > 0 ? instruments : ['XAUUSD'],
+                    isPaused: Boolean(isPaused),
                     balance: balance || 0,
                     equity: equity || 0,
                     currency: currency || 'USD',
@@ -39,6 +42,15 @@ module.exports = async (req, res) => {
 
             const acc = liveAccounts[key];
             if (strategy) acc.strategy = strategy;
+            if (riskPercent !== undefined && Number(riskPercent) > 0) {
+                acc.riskPercent = Number(riskPercent);
+            }
+            if (Array.isArray(instruments) && instruments.length > 0) {
+                acc.instruments = instruments;
+            }
+            if (isPaused !== undefined) {
+                acc.isPaused = Boolean(isPaused);
+            }
             if (balance !== undefined) acc.balance = balance;
             if (equity !== undefined) acc.equity = equity;
             if (currency) {
@@ -87,6 +99,9 @@ module.exports = async (req, res) => {
                 login: '81816344',
                 server: 'Exness-MT5Trial10',
                 strategy: 'Princess Strategy',
+                riskPercent: 2.0,
+                instruments: ['XAUUSD', 'EURUSD', 'GBPUSD'],
+                isPaused: false,
                 balance: 83.17,
                 equity: 83.17,
                 currency: 'USD',
@@ -125,6 +140,10 @@ module.exports = async (req, res) => {
                                 liveAccounts[key] = {
                                     login: key,
                                     server: info.server || match.server,
+                                    strategy: 'The Big Boys 4H',
+                                    riskPercent: 2.0,
+                                    instruments: ['XAUUSD'],
+                                    isPaused: false,
                                     balance: info.balance,
                                     equity: info.equity,
                                     currency: info.currency || 'USD',

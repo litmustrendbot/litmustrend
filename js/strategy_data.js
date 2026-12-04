@@ -4737,7 +4737,7 @@ window.STRATEGY_BACKTEST_DATA = {
         "tier": "Tier 3: 5M Execution & Ladder",
         "tf": "5-Minute (5M)",
         "role": "Imbalance Retest & Trailing Ladder",
-        "rule": "Enters on 5M Fair Value Gap tap. Initial SL placed behind swing origin. Trailing stop steps up at +2R, +5R, +10R, and beyond.",
+        "rule": "Enters on 5M Fair Value Gap tap. Initial SL placed behind swing origin. Trailing stop steps up at +3R (BE), +5R (+1R), +9R (+5R), +13R (+10R), and beyond.",
         "benefit": "Allows winners to run into massive asymmetric returns (+30R to +99R)."
       }
     ],
@@ -4748,7 +4748,7 @@ window.STRATEGY_BACKTEST_DATA = {
       },
       {
         "title": "Stepped Trailing Engine",
-        "desc": "At +2.0R moves to Break-Even; at +5.0R locks +3.0R; at +10.0R locks +7.0R; trails highs/lows thereafter."
+        "desc": "At +3.0R moves to Break-Even; at +5.0R locks +1.0R; at +9.0R locks +5.0R; at +13.0R locks +10.0R; trails Peak R - 4.0R above +40.0R."
       },
       {
         "title": "Consecutive Loss Circuit Breaker",
@@ -8480,7 +8480,7 @@ window.STRATEGY_BACKTEST_DATA = {
       },
       {
         "title": "Automated Break-Even",
-        "desc": "Trades that reach +2.0R are automatically moved to break-even to eliminate downside risk."
+        "desc": "Trades that reach +3.0R are automatically moved to break-even to eliminate downside risk."
       },
       {
         "title": "Daily Drawdown Shield",
@@ -8488,7 +8488,7 @@ window.STRATEGY_BACKTEST_DATA = {
       },
       {
         "title": "Cent Account Compounding",
-        "desc": "Engineered to support fractional cent micro-lots ( cent accounts up to  prop funds)."
+        "desc": "Engineered to support fractional cent micro-lots (from $10 cent accounts up to prop funds)."
       }
     ]
   },
@@ -12383,7 +12383,7 @@ window.STRATEGY_BACKTEST_DATA = {
     "safeguards": [
       {
         "title": "Stepped Trailing Ladder",
-        "desc": "Step 1 (+2R -> BE), Step 2 (+5R -> +3R locked), Step 3 (+10R -> +7R locked)."
+        "desc": "At +3.0R moves to Break-Even; at +5.0R locks +1.0R; at +9.0R locks +5.0R; at +13.0R locks +10.0R; trails Peak R - 4.0R on runners."
       },
       {
         "title": "Zero-FOMO Entry Gates",
@@ -16125,7 +16125,7 @@ window.STRATEGY_BACKTEST_DATA = {
       },
       {
         "title": "Automated Break-Even Trigger",
-        "desc": "SL moves to entry price at +2.0R, ensuring zero-risk outcome for developing trades."
+        "desc": "SL moves to entry price at +5.0R (InpBreakEvenR = 5.0), followed by uncapped Forever Trailing."
       },
       {
         "title": "Spread Threshold Guard",

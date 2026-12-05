@@ -14,6 +14,7 @@ const spState = {
     isCent: false,
     compounding: true,
     expandedTradeId: null,
+    openMenu: null,        // 'strategy' | 'period' | null
     loading: false,
     error: null,
     data: null,
@@ -45,8 +46,22 @@ function getSpApiBase() {
 function setStrategyPerfStrategy(strategyId) {
     spState.strategy = strategyId;
     spState.expandedTradeId = null;
+    spState.openMenu = null;
     fetchAndRenderStrategyPerformance();
 }
+
+function toggleStrategyPerfMenu(menuName, e) {
+    if (e) e.stopPropagation();
+    spState.openMenu = (spState.openMenu === menuName) ? null : menuName;
+    renderStrategyPerformanceUI();
+}
+
+document.addEventListener('click', () => {
+    if (spState.openMenu) {
+        spState.openMenu = null;
+        renderStrategyPerformanceUI();
+    }
+});
 
 function setStrategyPerfSymbol(symbol) {
     spState.symbol = symbol;
@@ -60,6 +75,7 @@ function setStrategyPerfSymbol(symbol) {
 function setStrategyPerfPeriod(period) {
     spState.period = period;
     spState.expandedTradeId = null;
+    spState.openMenu = null;
     if (period !== 'daily') spState.date = null;
     fetchAndRenderStrategyPerformance();
 }
@@ -292,6 +308,7 @@ function renderStrategyPerformanceUI() {
     if (!container) return;
 
     const stratMeta = SP_STRATEGIES.find(s => s.id === spState.strategy) || SP_STRATEGIES[0];
+    const periodMeta = SP_PERIODS.find(p => p.id === spState.period) || SP_PERIODS[0];
     const d = spState.data;
     const rawTradesNewestFirst = (d && Array.isArray(d.trades)) ? d.trades : [];
     const tradesChrono = rawTradesNewestFirst.slice().reverse();
@@ -333,21 +350,45 @@ function renderStrategyPerformanceUI() {
 
     container.innerHTML = `
         <div class="sp-apple-shell">
-            <!-- MINIMALIST STRATEGY SEGMENTED BAR -->
+            <!-- SINGLE-LINE APPLE DROPDOWN TOOLBAR -->
             <div class="sp-top-nav">
-                <div class="sp-strategy-tabs" role="tablist">
-                    ${SP_STRATEGIES.map(s => `
-                        <button type="button" class="sp-strat-tab ${spState.strategy === s.id ? 'active' : ''}" onclick="setStrategyPerfStrategy('${s.id}')">
-                            <span>${s.name}</span>
-                        </button>
-                    `).join('')}
+                <div class="sp-dropdown-wrap">
+                    <button type="button" class="sp-dropdown-trigger ${spState.openMenu === 'strategy' ? 'open' : ''}" onclick="toggleStrategyPerfMenu('strategy', event)" aria-haspopup="listbox" aria-expanded="${spState.openMenu === 'strategy'}">
+                        <span class="sp-dd-label">${stratMeta.name}</span>
+                        <span class="sp-dd-sub">${stratMeta.tf}</span>
+                        <svg class="sp-dd-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    ${spState.openMenu === 'strategy' ? `
+                        <div class="sp-dropdown-menu" role="listbox" onclick="event.stopPropagation()">
+                            ${SP_STRATEGIES.map(s => `
+                                <button type="button" class="sp-dropdown-item ${spState.strategy === s.id ? 'active' : ''}" onclick="setStrategyPerfStrategy('${s.id}')">
+                                    <div class="sp-ddi-text">
+                                        <span class="sp-ddi-name">${s.name}</span>
+                                        <span class="sp-ddi-meta">${s.tf}</span>
+                                    </div>
+                                    ${spState.strategy === s.id ? '<span class="sp-ddi-check">✓</span>' : ''}
+                                </button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
                 </div>
 
                 <div class="sp-period-group">
-                    <div class="sp-segmented" role="tablist">
-                        ${SP_PERIODS.map(p => `
-                            <button type="button" class="sp-seg-btn ${spState.period === p.id ? 'active' : ''}" onclick="setStrategyPerfPeriod('${p.id}')">${p.label}</button>
-                        `).join('')}
+                    <div class="sp-dropdown-wrap">
+                        <button type="button" class="sp-dropdown-trigger ${spState.openMenu === 'period' ? 'open' : ''}" onclick="toggleStrategyPerfMenu('period', event)" aria-haspopup="listbox" aria-expanded="${spState.openMenu === 'period'}">
+                            <span class="sp-dd-label">${periodMeta.label}</span>
+                            <svg class="sp-dd-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        ${spState.openMenu === 'period' ? `
+                            <div class="sp-dropdown-menu sp-dropdown-menu-right" role="listbox" onclick="event.stopPropagation()">
+                                ${SP_PERIODS.map(p => `
+                                    <button type="button" class="sp-dropdown-item ${spState.period === p.id ? 'active' : ''}" onclick="setStrategyPerfPeriod('${p.id}')">
+                                        <span class="sp-ddi-name">${p.label}</span>
+                                        ${spState.period === p.id ? '<span class="sp-ddi-check">✓</span>' : ''}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        ` : ''}
                     </div>
                     <button type="button" class="sp-icon-refresh" onclick="fetchAndRenderStrategyPerformance(true)" title="Refresh live market data">↻</button>
                 </div>

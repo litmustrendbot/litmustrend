@@ -6276,8 +6276,119 @@ body.dark-theme .trade-origin-pill.human {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: 12px;
+}
+
+.sp-dropdown-wrap {
+    position: relative;
+}
+
+.sp-dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.15s ease;
+}
+
+.sp-dropdown-trigger:hover,
+.sp-dropdown-trigger.open {
+    border-color: var(--accent);
+}
+
+.sp-dd-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+.sp-dd-chevron {
+    color: var(--text-muted);
+    transition: transform 0.15s ease;
+}
+
+.sp-dropdown-trigger.open .sp-dd-chevron {
+    transform: rotate(180deg);
+}
+
+.sp-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 230px;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sp-dropdown-menu-right {
+    left: auto;
+    right: 0;
+    min-width: 170px;
+}
+
+.sp-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text-primary);
+    transition: background 0.12s ease;
+}
+
+.sp-dropdown-item:hover {
+    background: var(--bg-surface-secondary);
+}
+
+.sp-dropdown-item.active {
+    background: var(--bg-sidebar-active);
+    color: var(--accent);
+}
+
+.sp-ddi-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.sp-ddi-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sp-ddi-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+.sp-ddi-check {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
 }
 
 .sp-strategy-tabs {

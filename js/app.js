@@ -2270,9 +2270,10 @@ function switchLitmusView(view) {
     const btnManager = document.getElementById('navBtnManager');
     const btnSocial = document.getElementById('navBtnSocial');
     const btnJournal = document.getElementById('navBtnJournal');
+    const btnStrategyPerf = document.getElementById('navBtnStrategyPerformance');
     const subnavStrategy = document.getElementById('subnavBtnStrategyJournal');
     const subnavTrade = document.getElementById('subnavBtnTradeJournal');
-    [btnBot, btnManager, btnSocial, btnJournal, subnavStrategy, subnavTrade].forEach(b => b && b.classList.remove('active'));
+    [btnBot, btnManager, btnSocial, btnJournal, btnStrategyPerf, subnavStrategy, subnavTrade].forEach(b => b && b.classList.remove('active'));
 
     const activeAnalysis = document.getElementById('activeAnalysis');
     const historyOverviewView = document.getElementById('historyOverviewView');
@@ -2281,6 +2282,7 @@ function switchLitmusView(view) {
     const socialView = document.getElementById('socialStudioView');
     const strategyJournalView = document.getElementById('strategyJournalView');
     const tradeJournalView = document.getElementById('tradeJournalView');
+    const strategyPerformanceView = document.getElementById('strategyPerformanceView');
 
     // 1. Force-hide ALL views to ensure ZERO bleed-through or stacking
     if (activeAnalysis) activeAnalysis.classList.add('hidden');
@@ -2290,6 +2292,7 @@ function switchLitmusView(view) {
     if (socialView) socialView.classList.add('hidden');
     if (strategyJournalView) strategyJournalView.classList.add('hidden');
     if (tradeJournalView) tradeJournalView.classList.add('hidden');
+    if (strategyPerformanceView) strategyPerformanceView.classList.add('hidden');
 
     // 2. Selectively activate only the requested view
     if (view === 'bot') {
@@ -2319,6 +2322,10 @@ function switchLitmusView(view) {
         if (tradeJournalView) tradeJournalView.classList.remove('hidden');
         journalViewStep = 'accounts';
         renderLitmusJournal();
+    } else if (view === 'strategy_performance') {
+        if (btnStrategyPerf) btnStrategyPerf.classList.add('active');
+        if (strategyPerformanceView) strategyPerformanceView.classList.remove('hidden');
+        if (typeof renderStrategyPerformance === 'function') renderStrategyPerformance();
     }
 }
 

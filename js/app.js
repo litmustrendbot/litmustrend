@@ -1447,6 +1447,7 @@ async function handleCreateAccount(e) {
                 selectedAccountId = newAcc.id;
             }
             saveAccounts();
+            syncAccountSettingsToBackend(accounts.find(a => a.id === selectedAccountId));
 
             // Reset form fields
             const form = document.getElementById('addAccountForm');

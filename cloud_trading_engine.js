@@ -204,7 +204,7 @@ class LitmusCloudEngine {
 
         // Run account discovery immediately on startup and poll every 15s
         await discoverAccounts();
-        setInterval(discoverAccounts, 15000);
+        setInterval(discoverAccounts, 60000);
     }
 
     async syncHeartbeat(connection) {

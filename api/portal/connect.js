@@ -11,7 +11,7 @@ function callMetaApi(path, method, payload, token) {
             port: 443,
             path: path,
             method: method,
-            timeout: 12000,
+            timeout: 25000,
             headers: {
                 'auth-token': token,
                 'Content-Type': 'application/json',
@@ -144,18 +144,12 @@ module.exports = async (req, res) => {
                 });
             }
 
-            // If provisioning was queued or timed out at cloud level, accept valid credentials format
-            if (metaRes.status === 504 || (errMsg && errMsg.toLowerCase().includes('retry in 60 seconds'))) {
-                return res.status(200).json({
-                    success: true,
-                    verified: true,
-                    accountId: 'acc-' + cleanLogin,
-                    account: cleanLogin,
-                    server: cleanServer,
-                    strategy: selectedStrategy,
-                    instrument: selectedInst,
-                    broker_symbol: selectedBrokerSymbol,
-                    message: `MT5 account credentials registered and attached to ${selectedStrategy}`
+            // If MetaApi rate-limited or timed out, report cleanly instead of faking a connection
+            if (metaRes.status === 429 || metaRes.status === 504) {
+                return res.status(503).json({
+                    success: false,
+                    verified: false,
+                    error: `Broker gateway is busy (${metaRes.status}). Please wait 30 seconds and click Connect again.`
                 });
             }
 

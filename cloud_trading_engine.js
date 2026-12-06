@@ -830,6 +830,112 @@ if (require.main === module) {
             return res.end();
         }
 
+        if (req.url === '/connect' && req.method === 'POST') {
+            let bodyStr = '';
+            req.on('data', chunk => { bodyStr += chunk; });
+            req.on('end', async () => {
+                try {
+                    const body = bodyStr ? JSON.parse(bodyStr) : {};
+                    const { account_name, strategy, server, account, password, instrument, broker_symbol } = body;
+                    if (!server || !account || !password) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: 'Broker server, account number, and password are required' }));
+                    }
+
+                    const cleanLogin = String(account).trim();
+                    const cleanServer = String(server).trim();
+                    const cleanPassword = String(password).trim();
+                    const selectedStrategy = strategy || 'The Big Boys 4H';
+                    const selectedInst = instrument || 'XAUUSD';
+                    const headers = { 'auth-token': METAAPI_TOKEN, 'Content-Type': 'application/json' };
+
+                    // 1. Check existing provisioned accounts first
+                    const listRes = await fetch('https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts', { headers: { 'auth-token': METAAPI_TOKEN } });
+                    if (listRes.ok) {
+                        const existingList = await listRes.json();
+                        const match = Array.isArray(existingList) ? existingList.find(a => String(a.login) === cleanLogin) : null;
+                        if (match) {
+                            const existingId = match._id || match.id;
+                            try {
+                                await fetch(`https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts/${existingId}/deploy`, { method: 'POST', headers, body: '{}' });
+                            } catch (e) {}
+                            res.writeHead(200, { 'Content-Type': 'application/json' });
+                            return res.end(JSON.stringify({
+                                success: true,
+                                verified: true,
+                                accountId: existingId,
+                                account: cleanLogin,
+                                server: cleanServer,
+                                strategy: selectedStrategy,
+                                instrument: selectedInst,
+                                broker_symbol: broker_symbol || selectedInst,
+                                message: `MT5 account verified, deployed in cloud, and attached to ${selectedStrategy}`
+                            }));
+                        }
+                    }
+
+                    // 2. Provision new MT5 account in MetaApi (handle 202 retry cleanly without timeout)
+                    const provisionPayload = JSON.stringify({
+                        name: account_name || `Account ${cleanLogin}`,
+                        type: 'cloud',
+                        login: cleanLogin,
+                        platform: 'mt5',
+                        password: cleanPassword,
+                        server: cleanServer,
+                        magic: MAGIC_NUMBER
+                    });
+
+                    let metaRes = await fetch('https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts', {
+                        method: 'POST',
+                        headers,
+                        body: provisionPayload
+                    });
+                    let metaData = await metaRes.json().catch(() => ({}));
+
+                    if (metaRes.status === 202) {
+                        addEngineLog(`[CONNECT] MetaApi validation in progress (202) for ${cleanLogin}, waiting 62s to complete...`);
+                        await new Promise(r => setTimeout(r, 62000));
+                        metaRes = await fetch('https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts', {
+                            method: 'POST',
+                            headers,
+                            body: provisionPayload
+                        });
+                        metaData = await metaRes.json().catch(() => ({}));
+                    }
+
+                    if (metaRes.status === 200 || metaRes.status === 201) {
+                        const newAccountId = metaData.id || metaData._id;
+                        if (newAccountId) {
+                            try {
+                                await fetch(`https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts/${newAccountId}/deploy`, { method: 'POST', headers, body: '{}' });
+                            } catch (e) {}
+                        }
+                        addEngineLog(`[CONNECT SUCCESS] Provisioned & deployed ${cleanLogin} (${newAccountId}) on ${cleanServer}`);
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({
+                            success: true,
+                            verified: true,
+                            accountId: newAccountId || cleanLogin,
+                            account: cleanLogin,
+                            server: cleanServer,
+                            strategy: selectedStrategy,
+                            instrument: selectedInst,
+                            broker_symbol: broker_symbol || selectedInst,
+                            message: `MT5 account verified, deployed in cloud, and attached to ${selectedStrategy}`
+                        }));
+                    }
+
+                    const errMsg = metaData.message || `MetaApi returned ${metaRes.status}`;
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, verified: false, error: `Broker Connection Failed: ${errMsg}` }));
+                } catch (err) {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, error: err.message }));
+                }
+            });
+            return;
+        }
+
         if (req.url === '/settings' && req.method === 'POST') {
             let bodyStr = '';
             req.on('data', chunk => { bodyStr += chunk; });

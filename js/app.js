@@ -1401,7 +1401,7 @@ async function handleCreateAccount(e) {
     errEl.innerText = '';
 
     try {
-        const response = await fetch(`${API_BASE_URL}/api/portal/connect`, {
+        const response = await fetch('https://litmustrend.onrender.com/connect', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

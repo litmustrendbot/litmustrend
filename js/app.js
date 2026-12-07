@@ -1401,21 +1401,39 @@ async function handleCreateAccount(e) {
     errEl.innerText = '';
 
     try {
-        const response = await fetch('https://litmustrend.onrender.com/connect', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                account_name: name,
-                strategy,
-                server,
-                account: login,
-                password,
-                instrument,
-                broker_symbol: brokerSymbol
-            })
+        const connectPayload = JSON.stringify({
+            account_name: name,
+            strategy,
+            server,
+            account: login,
+            password,
+            instrument,
+            broker_symbol: brokerSymbol
         });
 
-        const data = await response.json();
+        let response = await fetch('https://litmustrend.onrender.com/connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: connectPayload
+        });
+        let data = await response.json();
+
+        // Handle MetaApi 202 validation-in-progress with live countdown (avoids 100s HTTP timeout)
+        if (response.status === 202 && data && data.pending) {
+            let secs = Number(data.retryAfterSeconds) || 63;
+            while (secs > 0) {
+                btn.innerHTML = `<span class="btn-icon-symbol">${SVG_ICONS.spinner}</span> <span class="btn-text">Validating with Broker... (${secs}s)</span>`;
+                await new Promise(r => setTimeout(r, 1000));
+                secs--;
+            }
+            btn.innerHTML = `<span class="btn-icon-symbol">${SVG_ICONS.spinner}</span> <span class="btn-text">Finalizing MT5 Connection...</span>`;
+            response = await fetch('https://litmustrend.onrender.com/connect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: connectPayload
+            });
+            data = await response.json();
+        }
 
         if (response.ok && data.success) {
             const accBalance = (data.balance !== undefined && data.balance !== null) ? Number(data.balance) : (login === '81816344' ? 83.17 : 0);

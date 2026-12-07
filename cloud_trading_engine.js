@@ -893,14 +893,14 @@ if (require.main === module) {
                     let metaData = await metaRes.json().catch(() => ({}));
 
                     if (metaRes.status === 202) {
-                        addEngineLog(`[CONNECT] MetaApi validation in progress (202) for ${cleanLogin}, waiting 62s to complete...`);
-                        await new Promise(r => setTimeout(r, 62000));
-                        metaRes = await fetch('https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts', {
-                            method: 'POST',
-                            headers,
-                            body: provisionPayload
-                        });
-                        metaData = await metaRes.json().catch(() => ({}));
+                        addEngineLog(`[CONNECT] MetaApi validation started (202) for ${cleanLogin}; returning 202 to client for auto-retry in 63s`);
+                        res.writeHead(202, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({
+                            success: false,
+                            pending: true,
+                            retryAfterSeconds: 63,
+                            message: 'Validating MT5 credentials with broker (takes ~60s)...'
+                        }));
                     }
 
                     if (metaRes.status === 200 || metaRes.status === 201) {

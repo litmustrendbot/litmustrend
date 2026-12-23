@@ -38,6 +38,14 @@ function getLadderLockedR(maxR) {
     return -1.0;
 }
 
+// December 1M Stepped Ladder: 1:3->BE, 1:8->+1R, 1:10->+5R, 1:15->+10R, 1:20->+15R...
+function getDec1mLockedR(maxR) {
+    if (maxR < 3.0) return -1.0;
+    if (maxR < 8.0) return 0.0;
+    if (maxR < 10.0) return 1.0;
+    return (Math.floor(maxR / 5.0) * 5) - 5;
+}
+
 const engineLogs = [];
 function addEngineLog(msg) {
     const entry = `[${new Date().toISOString()}] ${msg}`;
@@ -65,6 +73,7 @@ class LitmusCloudEngine {
         this.lastTraded5MTime = {};
         this.last15MTime = {};
         this.lastPrices = {};
+        this.dec1mState = {}; // Per-symbol December 1M state (latest zone, consecLosses, stoppedDay)
         this.isScanning = false;
     }
 
@@ -460,11 +469,18 @@ class LitmusCloudEngine {
                 await this.refreshAccountSettings(attached);
             }
 
+            const isDec1M = attached && attached.strategy && attached.strategy.toLowerCase().includes('december');
+
             for (const sym of SYMBOLS) {
                 // 1. Fetch live quote from subscribed streaming state
                 const price = terminalState ? terminalState.price(sym) : null;
                 if (!price || !price.bid || !price.ask) continue;
                 this.lastPrices[sym] = { bid: price.bid, ask: price.ask, time: new Date().toISOString() };
+
+                if (isDec1M) {
+                    await this.evaluateDecember1M(account, connection, attached, sym, price);
+                    continue;
+                }
 
                 // Build real-time 5M candle in memory to guarantee zero-latency trigger even if REST times out
                 const mid = (price.bid + price.ask) / 2;
@@ -540,6 +556,124 @@ class LitmusCloudEngine {
                 attached.instruments = syncData.instruments;
             }
         } catch (e) {}
+    }
+
+    async evaluateDecember1M(account, connection, attached, symbol, currentPrice) {
+        try {
+            if (attached && attached.isPaused) return;
+            const accRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
+            const todayStr = new Date().toISOString().slice(0, 10);
+
+            if (!this.dec1mState[symbol]) {
+                this.dec1mState[symbol] = { day: todayStr, consecLosses: 0, stopped: false, zone: null, last1MCheck: 0, prevOpenCount: 0, hadProfitInSetup: false };
+            }
+            const st = this.dec1mState[symbol];
+            if (st.day !== todayStr) {
+                st.day = todayStr;
+                st.consecLosses = 0;
+                st.stopped = false;
+                st.zone = null;
+            }
+            if (st.stopped) return;
+
+            const positions = connection.terminalState ? connection.terminalState.positions : [];
+            const activePos = positions ? positions.filter(p => p.symbol === symbol && p.magic === MAGIC_NUMBER) : [];
+
+            // Track setup loss streak when active setup closes
+            if (activePos.length > 0) {
+                const netUnrealized = activePos.reduce((s, p) => s + (p.unrealizedProfit || 0), 0);
+                if (netUnrealized > 0) st.hadProfitInSetup = true;
+                st.prevOpenCount = activePos.length;
+                return; // Do not look for new trades while a trade is currently active
+            } else if (st.prevOpenCount > 0) {
+                st.prevOpenCount = 0;
+                if (!st.hadProfitInSetup) {
+                    st.consecLosses += 1;
+                    if (st.consecLosses >= 10) {
+                        st.stopped = true;
+                        addEngineLog(`[December 1M] 10 consecutive setup losses reached on ${symbol}. Trading halted for ${todayStr}.`);
+                        return;
+                    }
+                } else {
+                    st.consecLosses = 0;
+                }
+                st.hadProfitInSetup = false;
+                st.zone = null;
+            }
+
+            const nowMs = Date.now();
+            if (nowMs - st.last1MCheck >= 15000) {
+                st.last1MCheck = nowMs;
+                await this.updateMacroFilters(account, symbol);
+                const pdc = this.dailyClose[symbol] || 0;
+                if (!pdc) return;
+
+                const r1 = await account.getHistoricalCandles(symbol, '1m', undefined, 30).catch(() => null);
+                if (r1 && r1.length >= 12) {
+                    const n = r1.length;
+                    const lookback = 3;
+                    let sh = null, sl = null;
+                    for (let i = n - 2 - lookback; i >= lookback; i--) {
+                        let isH = true, isL = true;
+                        for (let k = 1; k <= lookback; k++) {
+                            if (r1[i].high <= r1[i - k].high || r1[i].high < r1[i + k].high) isH = false;
+                            if (r1[i].low >= r1[i - k].low || r1[i].low > r1[i + k].low) isL = false;
+                        }
+                        if (isH && !sh) sh = r1[i].high;
+                        if (isL && !sl) sl = r1[i].low;
+                        if (sh && sl) break;
+                    }
+                    const c1 = r1[n - 2].close, c0 = r1[n - 3].close;
+                    const bullBOS = (c1 > pdc) && sh && (c1 > sh) && (c0 <= sh);
+                    const bearBOS = (c1 < pdc) && sl && (c1 < sl) && (c0 >= sl);
+
+                    if (bullBOS || bearBOS) {
+                        let origin = r1[n - 3];
+                        for (let k = n - 3; k >= Math.max(0, n - 15); k--) {
+                            if (bullBOS ? (r1[k].close < r1[k].open) : (r1[k].close > r1[k].open)) { origin = r1[k]; break; }
+                        }
+                        const mid = (origin.high + origin.low) / 2.0;
+                        st.zone = bullBOS
+                            ? { dir: 1, e1: origin.high, sl1: mid, e2: mid, sl2: origin.low, leg1: false, leg2: false }
+                            : { dir: -1, e1: origin.low, sl1: mid, e2: mid, sl2: origin.high, leg1: false, leg2: false };
+                        addEngineLog(`[December 1M] New ${bullBOS ? 'BULL' : 'BEAR'} BOS Zone on ${symbol} | E1=${st.zone.e1.toFixed(2)} | Mid=${mid.toFixed(2)}`);
+                    }
+                }
+            }
+
+            // Check live touch into active December 1M split zone
+            const z = st.zone;
+            if (!z) return;
+            const legRisk = accRisk / 2.0;
+            const minHalf = (symbol.includes('BTC') || symbol.includes('NAS')) ? 2.5 : 0.25;
+            const midPx = (currentPrice.bid + currentPrice.ask) / 2.0;
+
+            const placeLeg = async (legNum, entryTarget, slTarget) => {
+                const slPrice = z.dir === 1
+                    ? parseFloat(Math.min(slTarget, entryTarget - minHalf).toFixed(2))
+                    : parseFloat(Math.max(slTarget, entryTarget + minHalf).toFixed(2));
+                const riskDist = Math.abs(currentPrice[z.dir === 1 ? 'ask' : 'bid'] - slPrice);
+                const lots = this.calculateLotSize(connection, symbol, currentPrice[z.dir === 1 ? 'ask' : 'bid'], slPrice, legRisk);
+                if (!lots || lots <= 0) return;
+                const comment = `Dec1M_L${legNum} Risk:${riskDist.toFixed(2)}`;
+                if (z.dir === 1) {
+                    await connection.createMarketBuyOrder(symbol, lots, slPrice, 0, { comment, magic: MAGIC_NUMBER });
+                } else {
+                    await connection.createMarketSellOrder(symbol, lots, slPrice, 0, { comment, magic: MAGIC_NUMBER });
+                }
+                addEngineLog(`[December 1M LEG ${legNum}] ${z.dir === 1 ? 'BUY' : 'SELL'} ${symbol} | Lots=${lots} (${legRisk}% risk) | SL=${slPrice}`);
+            };
+
+            if (z.dir === 1) {
+                if (!z.leg1 && midPx <= z.e1) { z.leg1 = true; await placeLeg(1, z.e1, z.sl1); }
+                if (!z.leg2 && midPx <= z.e2) { z.leg2 = true; await placeLeg(2, z.e2, z.sl2); }
+            } else {
+                if (!z.leg1 && midPx >= z.e1) { z.leg1 = true; await placeLeg(1, z.e1, z.sl1); }
+                if (!z.leg2 && midPx >= z.e2) { z.leg2 = true; await placeLeg(2, z.e2, z.sl2); }
+            }
+        } catch (e) {
+            addEngineLog(`[December 1M Error] ${symbol}: ${e.message}`);
+        }
     }
 
     async evaluateSetup(account, connection, symbol, currentPrice) {
@@ -758,7 +892,8 @@ class LitmusCloudEngine {
                     curR = (openPrice - currentPrice) / riskDist;
                 }
 
-                const lockedR = getLadderLockedR(curR);
+                const isDec1MLeg = pos.comment && pos.comment.includes('Dec1M_');
+                const lockedR = isDec1MLeg ? getDec1mLockedR(curR) : getLadderLockedR(curR);
                 if (lockedR >= 0.0) {
                     let targetSL = 0;
                     if (pos.type === 'POSITION_TYPE_BUY') {

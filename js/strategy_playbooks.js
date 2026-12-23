@@ -67,6 +67,22 @@ window.STRATEGY_PLAYBOOKS = {
             slText: 'SL behind Origin OB',
             tpText: 'Uncapped Forever Trail'
         }
+    },
+    december_1m: {
+        marketOpen: 'At market open, December 1M marks the Previous Day Close (PDC). If price is above PDC, only Bullish Demand setups are allowed. If below PDC, only Bearish Supply setups are allowed.',
+        formation: 'Drops to the 1-Minute (1M) chart to spot a Break of Structure (BOS) aligned with the D1 bias, marking the origin Supply/Demand candle. Only the most recent BOS is valid—any newer BOS cancels unfilled zones. If a trade is already active, no new setups are scanned.',
+        entryPattern: 'Splits the origin candle at its 50% midpoint into two limit orders (10% total risk = 5% each): Entry 1 at the start of the candle (SL at 50% midpoint), and Entry 2 at the 50% midpoint (SL at the end of the candle). Both orders are managed as one setup, and 10 consecutive setup losses halt trading for the day.',
+        tradeManagement: 'Stepped Trailing Stop Ladder (no fixed TP): 1:3 moves SL to Break-Even (Entry), 1:8 locks 1:1 (+1R), 1:10 locks 1:5 (+5R), 1:15 locks 1:10 (+10R), 1:20 locks 1:15 (+15R), and continues locking +5R behind every +5R milestone.',
+        diagram: {
+            htfLabel: 'D1 Previous Day Close (Bias)',
+            poiLabel: '1M BOS Origin Candle (Split 0%/50%/100%)',
+            entryLabel: '2 Split Entries (5% + 5% = 10%)',
+            mgmtLabel: '1:3 BE → 1:8 (+1R) → 1:10 (+5R) → +5R Steps',
+            sweepText: 'Most Recent 1M BOS Only',
+            beText: '1:3 BE / 1:8 +1R',
+            slText: 'SL at 50% & Candle End',
+            tpText: '1:10→+5R / 1:15→+10R / 1:20→+15R'
+        }
     }
 };
 

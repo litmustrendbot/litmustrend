@@ -25,7 +25,8 @@ const SP_STRATEGIES = [
     { id: 'the_big_boys', name: 'The Big Boys', tf: '4H · 15M · 5M' },
     { id: 'new_strategy', name: 'New Strategy', tf: 'D1 · 15M · 5M' },
     { id: 'princess', name: 'Princess', tf: '4H · 15M · 5M' },
-    { id: 'after_market', name: 'After Market', tf: '15M · 5M' }
+    { id: 'after_market', name: 'After Market', tf: '15M · 5M' },
+    { id: 'december_1m', name: 'December 1M', tf: 'D1 · 1M' }
 ];
 
 const SP_PERIODS = [

@@ -181,7 +181,190 @@ function buildFvgZones(setupBars, h4Bars, d1Bars, strategy) {
     return zones;
 }
 
+function getDec1mLockedR(maxR) {
+    if (maxR < 3.0) return -1.0;
+    if (maxR < 8.0) return 0.0;
+    if (maxR < 10.0) return 1.0;
+    const step = Math.floor(maxR / 5.0) * 5;
+    return step - 5;
+}
+
+function simulateDecember1M({ spec, triggerBars, d1Bars }) {
+    const digits = spec.digits;
+    const minHalfSl = Math.max(0.25, (spec.minSlDist || 0.50) * 0.5);
+    const lookback = 3;
+    let swingHigh = null;
+    let swingLow = null;
+    let activeZone = null;
+    let openLegs = [];
+    let consecLosses = 0;
+    let stoppedDay = null;
+    let lastDay = null;
+    let setupCounter = 0;
+    const trades = [];
+
+    for (let i = lookback * 2 + 1; i < triggerBars.length; i++) {
+        const b = triggerBars[i];
+        const dStr = new Date(b.time).toISOString().slice(0, 10);
+        if (lastDay !== dStr) {
+            consecLosses = 0;
+            stoppedDay = null;
+            lastDay = dStr;
+        }
+
+        const piv = i - lookback;
+        if (piv >= lookback) {
+            let isH = true;
+            let isL = true;
+            for (let k = 1; k <= lookback; k++) {
+                if (triggerBars[piv].high <= triggerBars[piv - k].high || triggerBars[piv].high < triggerBars[piv + k].high) isH = false;
+                if (triggerBars[piv].low >= triggerBars[piv - k].low || triggerBars[piv].low > triggerBars[piv + k].low) isL = false;
+            }
+            if (isH) swingHigh = triggerBars[piv].high;
+            if (isL) swingLow = triggerBars[piv].low;
+        }
+
+        // 1. Manage open legs of current setup
+        if (openLegs.length > 0) {
+            let closedSetup = false;
+            for (let j = openLegs.length - 1; j >= 0; j--) {
+                const tr = openLegs[j];
+                const dist = tr.slDist;
+                if (tr.direction === 1) {
+                    const curSL = tr.lockedR >= 0 ? tr.entryPrice + tr.lockedR * dist : tr.slPrice;
+                    if (b.low <= curSL) {
+                        tr.exitPrice = Number(curSL.toFixed(digits));
+                        tr.exitTime = new Date(b.time).toISOString();
+                        tr.rResult = Number((tr.lockedR >= 0 ? tr.lockedR : -1.0).toFixed(1));
+                        tr.status = tr.rResult > 0 ? 'WIN' : (tr.rResult === 0 ? 'BE' : 'LOSS');
+                        openLegs.splice(j, 1);
+                        continue;
+                    }
+                    const mr = (b.high - tr.entryPrice) / dist;
+                    if (mr > tr.maxR) tr.maxR = mr;
+                    const nl = getDec1mLockedR(tr.maxR);
+                    if (nl > tr.lockedR) tr.lockedR = nl;
+                } else {
+                    const curSL = tr.lockedR >= 0 ? tr.entryPrice - tr.lockedR * dist : tr.slPrice;
+                    if (b.high >= curSL) {
+                        tr.exitPrice = Number(curSL.toFixed(digits));
+                        tr.exitTime = new Date(b.time).toISOString();
+                        tr.rResult = Number((tr.lockedR >= 0 ? tr.lockedR : -1.0).toFixed(1));
+                        tr.status = tr.rResult > 0 ? 'WIN' : (tr.rResult === 0 ? 'BE' : 'LOSS');
+                        openLegs.splice(j, 1);
+                        continue;
+                    }
+                    const mr = (tr.entryPrice - b.low) / dist;
+                    if (mr > tr.maxR) tr.maxR = mr;
+                    const nl = getDec1mLockedR(tr.maxR);
+                    if (nl > tr.lockedR) tr.lockedR = nl;
+                }
+            }
+            if (openLegs.length === 0) {
+                closedSetup = true;
+                activeZone = null;
+                // Evaluate setup outcome (last 1-2 legs sharing setupId)
+                const lastSetupId = trades.length ? trades[trades.length - 1].setupId : null;
+                if (lastSetupId) {
+                    const setupR = trades.filter(t => t.setupId === lastSetupId).reduce((s, t) => s + t.rResult, 0);
+                    if (setupR < 0) {
+                        consecLosses++;
+                        if (consecLosses >= 10) stoppedDay = dStr;
+                    } else if (setupR > 0) {
+                        consecLosses = 0;
+                    }
+                }
+            }
+            if (!closedSetup) continue;
+        }
+
+        if (stoppedDay === dStr) {
+            activeZone = null;
+            continue;
+        }
+
+        const pdc = getLatestClosedClose(d1Bars, b.time);
+        if (pdc == null) continue;
+
+        // 2. Check limit fills on marked recent BOS zone
+        if (activeZone) {
+            const z = activeZone;
+            const tryFill = (legNum, entryLvl, slLvl, halfDist) => {
+                if (b.low <= entryLvl && entryLvl <= b.high) {
+                    const tr = {
+                        id: `december_1m-${b.time}-L${legNum}`,
+                        setupId: z.setupId,
+                        date: dStr,
+                        entryTime: new Date(b.time).toISOString(),
+                        exitTime: null,
+                        direction: z.dir,
+                        type: z.dir === 1 ? 'BUY' : 'SELL',
+                        entryPrice: Number(entryLvl.toFixed(digits)),
+                        slPrice: Number(slLvl.toFixed(digits)),
+                        exitPrice: null,
+                        slDist: Number(halfDist.toFixed(digits)),
+                        lockedR: -1.0,
+                        maxR: 0,
+                        rResult: 0,
+                        status: 'OPEN',
+                        reason: `December 1M • Leg ${legNum}/2 (50% Split Origin)`
+                    };
+                    trades.push(tr);
+                    openLegs.push(tr);
+                    return true;
+                }
+                return false;
+            };
+            if (!z.leg1Filled) z.leg1Filled = tryFill(1, z.e1, z.sl1, z.half);
+            if (!z.leg2Filled) z.leg2Filled = tryFill(2, z.e2, z.sl2, z.half);
+            if (openLegs.length > 0) continue;
+        }
+
+        // 3. Look for 1M BOS aligned with D1 PDC bias (invalidates unfilled prior zone)
+        const c1 = b.close;
+        const c0 = triggerBars[i - 1].close;
+        const bullBOS = (c1 > pdc) && swingHigh !== null && c1 > swingHigh && c0 <= swingHigh;
+        const bearBOS = (c1 < pdc) && swingLow !== null && c1 < swingLow && c0 >= swingLow;
+
+        if (bullBOS) {
+            let origin = triggerBars[i - 1];
+            for (let k = i - 1; k >= Math.max(0, i - 15); k--) {
+                if (triggerBars[k].close < triggerBars[k].open) { origin = triggerBars[k]; break; }
+            }
+            const mid = (origin.high + origin.low) / 2.0;
+            const half = Math.max(minHalfSl, (origin.high - origin.low) / 2.0);
+            setupCounter++;
+            activeZone = { dir: 1, setupId: setupCounter, e1: origin.high, sl1: mid, e2: mid, sl2: origin.low, half, leg1Filled: false, leg2Filled: false };
+        } else if (bearBOS) {
+            let origin = triggerBars[i - 1];
+            for (let k = i - 1; k >= Math.max(0, i - 15); k--) {
+                if (triggerBars[k].close > triggerBars[k].open) { origin = triggerBars[k]; break; }
+            }
+            const mid = (origin.high + origin.low) / 2.0;
+            const half = Math.max(minHalfSl, (origin.high - origin.low) / 2.0);
+            setupCounter++;
+            activeZone = { dir: -1, setupId: setupCounter, e1: origin.low, sl1: mid, e2: mid, sl2: origin.high, half, leg1Filled: false, leg2Filled: false };
+        }
+    }
+
+    const lastBar = triggerBars[triggerBars.length - 1];
+    if (lastBar) {
+        for (const tr of openLegs) {
+            tr.exitPrice = Number(lastBar.close.toFixed(digits));
+            tr.exitTime = new Date(lastBar.time).toISOString();
+            const liveR = tr.direction === 1
+                ? (lastBar.close - tr.entryPrice) / tr.slDist
+                : (tr.entryPrice - lastBar.close) / tr.slDist;
+            tr.rResult = Number(Math.max(tr.lockedR >= 0 ? tr.lockedR : -1.0, liveR).toFixed(1));
+        }
+    }
+    return trades;
+}
+
 function simulateTrades({ strategy, spec, triggerBars, setupBars, h4Bars, d1Bars, maxConcurrent = 3, maxZoneAgeMs = 12 * 3600 * 1000 }) {
+    if (strategy === 'december_1m') {
+        return simulateDecember1M({ spec, triggerBars, d1Bars });
+    }
     const zones = buildFvgZones(setupBars, h4Bars, d1Bars, strategy);
     const trades = [];
     const openTrades = [];
@@ -371,7 +554,16 @@ module.exports = async (req, res) => {
         let maxZoneAgeMs = 12 * 3600 * 1000;
         let evaluationTimeframe = '5M';
 
-        if (period === 'daily' || period === 'weekly') {
+        if (strategy === 'december_1m' && (period === 'daily' || period === 'weekly')) {
+            const [b1m, b1d] = await Promise.all([
+                fetchYahooCandles(spec.yahoo, '1m', '7d'),
+                fetchYahooCandles(spec.yahoo, '1d', '1mo')
+            ]);
+            triggerBars = b1m;
+            setupBars = b1m;
+            d1Bars = b1d;
+            evaluationTimeframe = '1M';
+        } else if (period === 'daily' || period === 'weekly') {
             const [b5m, b15m, b1h, b1d] = await Promise.all([
                 fetchYahooCandles(spec.yahoo, '5m', '5d'),
                 fetchYahooCandles(spec.yahoo, '15m', '1mo'),

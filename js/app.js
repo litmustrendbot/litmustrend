@@ -466,13 +466,14 @@ function renderSidebar() {
             selectAccount(acc.id);
         };
 
-        const isDec1M = acc.strategy && acc.strategy.toLowerCase().includes('december');
-        const isPrincess = !isDec1M && acc.strategy && (acc.strategy.includes('Princess') || acc.strategy.includes('princess'));
-        const isBigBoys = !isDec1M && !isPrincess && (!acc.strategy || acc.strategy.includes('Big Boys') || acc.strategy.includes('4H'));
-        const riskBadgeClass = isDec1M ? 'tag-newstrategy' : (isPrincess ? 'tag-princess' : (isBigBoys ? 'tag-bigboys' : 'tag-newstrategy'));
+        const isBigBoysDaily = acc.strategy && acc.strategy.toLowerCase().includes('big boys daily');
+        const isDec1M = !isBigBoysDaily && acc.strategy && acc.strategy.toLowerCase().includes('december');
+        const isPrincess = !isBigBoysDaily && !isDec1M && acc.strategy && (acc.strategy.includes('Princess') || acc.strategy.includes('princess'));
+        const isBigBoys = !isBigBoysDaily && !isDec1M && !isPrincess && (!acc.strategy || acc.strategy.includes('Big Boys') || acc.strategy.includes('4H'));
+        const riskBadgeClass = isBigBoysDaily ? 'tag-bigboys' : (isDec1M ? 'tag-newstrategy' : (isPrincess ? 'tag-princess' : (isBigBoys ? 'tag-bigboys' : 'tag-newstrategy')));
         const riskPct = acc.riskPercent !== undefined ? acc.riskPercent : 2.0;
         const riskBadgeText = `${riskPct}% RISK`;
-        const engineText = isDec1M ? 'December 1M • D1/1M Split' : (isPrincess ? 'Princess Strategy • 4H/15M/5M' : (isBigBoys ? 'The Big Boys • 4H/15M/5M' : 'New Strategy • D1/15M/5M'));
+        const engineText = isBigBoysDaily ? 'Big Boys Daily • D1/1H/15M' : (isDec1M ? 'December 1M • D1/1M Split' : (isPrincess ? 'Princess Strategy • 4H/15M/5M' : (isBigBoys ? 'The Big Boys • 4H/15M/5M' : 'New Strategy • D1/15M/5M')));
         const activePairs = (Array.isArray(acc.instruments) && acc.instruments.length > 0) ? acc.instruments : [acc.instrument || 'XAUUSD'];
         const instBadge = activePairs.join(', ');
         const brokerSymText = (acc.brokerSymbol && !activePairs.includes(acc.brokerSymbol)) ? ` (${acc.brokerSymbol})` : '';
@@ -1218,11 +1219,15 @@ function selectStrategyCard(strategyValue) {
     const cardPS = document.getElementById('cardPrincess');
     const cardAMS = document.getElementById('cardAMS');
     const cardDec1M = document.getElementById('cardDecember1M');
+    const cardBBD = document.getElementById('cardBigBoysDaily');
     const badgeName = document.getElementById('panel2StrategyName');
 
-    [cardBB, cardNS, cardPS, cardAMS, cardDec1M].forEach(c => c && c.classList.remove('selected'));
+    [cardBB, cardNS, cardPS, cardAMS, cardDec1M, cardBBD].forEach(c => c && c.classList.remove('selected'));
 
-    if (strategyValue.toLowerCase().includes('december')) {
+    if (strategyValue.toLowerCase().includes('big boys daily')) {
+        if (cardBBD) cardBBD.classList.add('selected');
+        if (badgeName) badgeName.innerText = 'Big Boys Daily (D1 / 1H / 15M)';
+    } else if (strategyValue.toLowerCase().includes('december')) {
         if (cardDec1M) cardDec1M.classList.add('selected');
         if (badgeName) badgeName.innerText = 'December 1M (D1 Bias / 1M Split 50% / 10% Setup)';
     } else if (strategyValue.includes('After Market') || strategyValue.includes('AMS')) {
@@ -1244,7 +1249,7 @@ function toggleAccountStrategy() {
     const acc = accounts.find(a => a.id === selectedAccountId);
     if (!acc) return;
 
-    if (!acc.strategy || acc.strategy.includes('Big Boys') || acc.strategy.includes('4H')) {
+    if (!acc.strategy || (acc.strategy.includes('Big Boys') && !acc.strategy.toLowerCase().includes('daily')) || acc.strategy.includes('4H')) {
         acc.strategy = 'New Strategy 1%';
     } else if (acc.strategy.includes('New Strategy') || acc.strategy.includes('D1')) {
         acc.strategy = 'Princess Strategy';
@@ -1252,6 +1257,8 @@ function toggleAccountStrategy() {
         acc.strategy = 'After Market Strategy (AMS)';
     } else if (acc.strategy.includes('After Market') || acc.strategy.includes('AMS')) {
         acc.strategy = 'December 1M';
+    } else if (acc.strategy.toLowerCase().includes('december')) {
+        acc.strategy = 'Big Boys Daily';
     } else {
         acc.strategy = 'The Big Boys 4H';
     }
@@ -1850,7 +1857,7 @@ function renderStrategyGrid() {
     if (!gridEl) return;
     
     const data = window.STRATEGY_BACKTEST_DATA || {};
-    const keys = ['the_big_boys', 'new_strategy', 'princess', 'after_market', 'december_1m'];
+    const keys = ['the_big_boys', 'new_strategy', 'princess', 'after_market', 'december_1m', 'big_boys_daily'];
     
     gridEl.innerHTML = keys.map(k => {
         const s = data[k] || {};
@@ -3024,11 +3031,12 @@ function renderAccountManager() {
     }
 
     const strategiesList = [
-        { value: 'The Big Boys 4H', label: 'The Big Boys', match: ['Big Boys'] },
+        { value: 'The Big Boys 4H', label: 'The Big Boys', match: ['Big Boys 4H'] },
         { value: 'New Strategy 1%', label: 'New Strategy', match: ['New Strategy'] },
         { value: 'Princess Strategy', label: 'Princess', match: ['Princess'] },
         { value: 'After Market Strategy (AMS)', label: 'After Market', match: ['After Market', 'AMS'] },
-        { value: 'December 1M', label: 'December 1M', match: ['December'] }
+        { value: 'December 1M', label: 'December 1M', match: ['December'] },
+        { value: 'Big Boys Daily', label: 'Big Boys Daily', match: ['Big Boys Daily'] }
     ];
     const currentStrat = acc.strategy || 'Princess Strategy';
 

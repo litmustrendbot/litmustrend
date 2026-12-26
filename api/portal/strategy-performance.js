@@ -104,7 +104,7 @@ function evaluateMacroBias(strategy, price, h4Close, d1Close, barTimeMs) {
     const bullD1 = d1Close == null ? true : price > d1Close;
     const bearD1 = d1Close == null ? true : price < d1Close;
 
-    if (strategy === 'new_strategy') {
+    if (strategy === 'new_strategy' || strategy === 'big_boys_daily') {
         return { allowBuy: bullD1, allowSell: bearD1 };
     }
     if (strategy === 'princess') {
@@ -376,7 +376,8 @@ function simulateTrades({ strategy, spec, triggerBars, setupBars, h4Bars, d1Bars
         the_big_boys: '4H Anchor + 15M FVG + 5M Reversal',
         new_strategy: 'D1 PDC + 15M FVG + 5M Reversal',
         princess: '4H/D1 Confluence + 15M FVG + 5M',
-        after_market: 'NY/After-Market 15M POI + 5M'
+        after_market: 'NY/After-Market 15M POI + 5M',
+        big_boys_daily: 'D1 PDC + 1H BOS/FVG + 15M Reversal'
     };
 
     for (let i = 1; i < triggerBars.length; i++) {
@@ -563,6 +564,18 @@ module.exports = async (req, res) => {
             setupBars = b1m;
             d1Bars = b1d;
             evaluationTimeframe = '1M';
+        } else if (strategy === 'big_boys_daily' && (period === 'daily' || period === 'weekly' || period === 'monthly')) {
+            const [b15m, b1h, b1d] = await Promise.all([
+                fetchYahooCandles(spec.yahoo, '15m', period === 'monthly' ? '60d' : '1mo'),
+                fetchYahooCandles(spec.yahoo, '1h', period === 'monthly' ? '6mo' : '3mo'),
+                fetchYahooCandles(spec.yahoo, '1d', '6mo')
+            ]);
+            triggerBars = b15m;
+            setupBars = b1h;
+            h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
+            d1Bars = b1d;
+            maxZoneAgeMs = 72 * 3600 * 1000;
+            evaluationTimeframe = '15M';
         } else if (period === 'daily' || period === 'weekly') {
             const [b5m, b15m, b1h, b1d] = await Promise.all([
                 fetchYahooCandles(spec.yahoo, '5m', '5d'),

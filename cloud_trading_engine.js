@@ -74,6 +74,7 @@ class LitmusCloudEngine {
         this.last15MTime = {};
         this.lastPrices = {};
         this.dec1mState = {}; // Per-symbol December 1M state (latest zone, consecLosses, stoppedDay)
+        this.bbdState = {};   // Per-symbol Big Boys Daily state (D1 PDC -> 1H FVG -> 15M entry)
         this.isScanning = false;
     }
 
@@ -470,6 +471,7 @@ class LitmusCloudEngine {
             }
 
             const isDec1M = attached && attached.strategy && attached.strategy.toLowerCase().includes('december');
+            const isBigBoysDaily = attached && attached.strategy && attached.strategy.toLowerCase().includes('big boys daily');
 
             for (const sym of SYMBOLS) {
                 // 1. Fetch live quote from subscribed streaming state
@@ -479,6 +481,10 @@ class LitmusCloudEngine {
 
                 if (isDec1M) {
                     await this.evaluateDecember1M(account, connection, attached, sym, price);
+                    continue;
+                }
+                if (isBigBoysDaily) {
+                    await this.evaluateBigBoysDaily(account, connection, attached, sym, price);
                     continue;
                 }
 
@@ -556,6 +562,129 @@ class LitmusCloudEngine {
                 attached.instruments = syncData.instruments;
             }
         } catch (e) {}
+    }
+
+    async evaluateBigBoysDaily(account, connection, attached, symbol, currentPrice) {
+        try {
+            if (attached && attached.isPaused) return;
+            const accRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
+            const positions = connection.terminalState ? connection.terminalState.positions : [];
+            const openCount = positions ? positions.filter(p => p.symbol === symbol && p.magic === MAGIC_NUMBER).length : 0;
+            if (openCount >= MAX_CONCURRENT_POSITIONS) return;
+
+            if (!this.bbdState[symbol]) {
+                this.bbdState[symbol] = { zones: [], last1HCheck: 0, sh: null, sl: null, lastTraded15MKey: null };
+            }
+            const st = this.bbdState[symbol];
+            const nowMs = Date.now();
+
+            // Refresh D1 PDC & 1H BOS/FVG structure every 60 seconds
+            if (nowMs - st.last1HCheck >= 60000) {
+                st.last1HCheck = nowMs;
+                await this.updateMacroFilters(account, symbol);
+                const pdc = this.dailyClose[symbol] || 0;
+                const r1h = await account.getHistoricalCandles(symbol, '1h', undefined, 40).catch(() => null);
+                if (r1h && r1h.length >= 25) {
+                    const n = r1h.length;
+                    const lookback = 3;
+                    let sh = null, sl = null;
+                    for (let i = n - 2 - lookback; i >= lookback; i--) {
+                        let isH = true, isL = true;
+                        for (let k = 1; k <= lookback; k++) {
+                            if (r1h[i].high <= r1h[i - k].high || r1h[i].high < r1h[i + k].high) isH = false;
+                            if (r1h[i].low >= r1h[i - k].low || r1h[i].low > r1h[i + k].low) isL = false;
+                        }
+                        if (isH && !sh) sh = r1h[i].high;
+                        if (isL && !sl) sl = r1h[i].low;
+                        if (sh && sl) break;
+                    }
+                    if (sh) st.sh = sh;
+                    if (sl) st.sl = sl;
+
+                    const c1 = r1h[n - 2].close, c0 = r1h[n - 3].close;
+                    const bullBias = (pdc === 0) || (c1 >= pdc);
+                    const bearBias = (pdc === 0) || (c1 < pdc);
+                    const bullBOS = bullBias && st.sh && (c1 > st.sh) && (c0 <= st.sh);
+                    const bearBOS = bearBias && st.sl && (c1 < st.sl) && (c0 >= st.sl);
+
+                    if (bullBOS || bearBOS || st.zones.filter(z => z.isActive).length === 0) {
+                        let cnt = 0;
+                        for (let k = n - 2; k >= Math.max(2, n - 25) && cnt < 4; k--) {
+                            if (bullBias && r1h[k].low > r1h[k - 2].high) {
+                                const zTop = r1h[k].low, zBot = r1h[k - 1].low;
+                                if (!st.zones.some(z => Math.abs(z.zoneTop - zTop) < 0.2)) {
+                                    st.zones.push({ direction: 1, zoneTop: zTop, zoneBottom: zBot, isActive: true, lastOppHigh: 0, cand1Seen: false });
+                                    cnt++;
+                                }
+                            } else if (bearBias && r1h[k].high < r1h[k - 2].low) {
+                                const zBot = r1h[k].high, zTop = r1h[k - 1].high;
+                                if (!st.zones.some(z => Math.abs(z.zoneBottom - zBot) < 0.2)) {
+                                    st.zones.push({ direction: -1, zoneBottom: zBot, zoneTop: zTop, isActive: true, lastOppLow: 0, cand1Seen: false });
+                                    cnt++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Pre-close evaluation within final 15 seconds of each 15M candle
+            const nowTime = new Date();
+            const secIn15M = (nowTime.getMinutes() % 15) * 60 + nowTime.getSeconds();
+            if (900 - secIn15M > PRE_CLOSE_SECONDS) return;
+
+            const barKey = `${nowTime.getUTCHours()}:${Math.floor(nowTime.getUTCMinutes() / 15) * 15}`;
+            if (st.lastTraded15MKey === barKey) return;
+            st.lastTraded15MKey = barKey;
+
+            const r15 = await account.getHistoricalCandles(symbol, '15m', undefined, 4).catch(() => null);
+            if (!r15 || r15.length < 2) return;
+            const c15 = r15[r15.length - 1];
+            const isBull = c15.close > c15.open, isBear = c15.close < c15.open;
+            const pdc = this.dailyClose[symbol] || 0;
+            const minSlDist = (symbol.includes('BTC') || symbol.includes('NAS')) ? 5.0 : 0.50;
+
+            for (const zone of st.zones) {
+                if (!zone.isActive) continue;
+                if (zone.direction === -1) {
+                    if (pdc > 0 && c15.close >= pdc) continue;
+                    if (c15.high < zone.zoneBottom && (!zone.lastOppLow || zone.lastOppLow === 0)) continue;
+                    if (isBull) { zone.lastOppLow = c15.low; zone.cand1Seen = false; continue; }
+                    if (isBear && zone.lastOppLow > 0) {
+                        const trig = (c15.close < zone.lastOppLow) || zone.cand1Seen;
+                        if (!trig) { zone.cand1Seen = true; continue; }
+                        const entryPrice = currentPrice.bid;
+                        const slPrice = parseFloat(Math.max(zone.zoneTop, entryPrice + minSlDist).toFixed(2));
+                        const riskDist = slPrice - entryPrice;
+                        const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);
+                        if (!lots || lots <= 0) break;
+                        addEngineLog(`[Big Boys Daily SELL] ${symbol} | Risk: ${accRisk}% | Lots: ${lots} | SL: ${slPrice}`);
+                        await connection.createMarketSellOrder(symbol, lots, slPrice, 0, { comment: `BBD15M Risk:${riskDist.toFixed(2)}`, magic: MAGIC_NUMBER });
+                        zone.isActive = false;
+                        break;
+                    }
+                } else if (zone.direction === 1) {
+                    if (pdc > 0 && c15.close <= pdc) continue;
+                    if (c15.low > zone.zoneTop && (!zone.lastOppHigh || zone.lastOppHigh === 0)) continue;
+                    if (isBear) { zone.lastOppHigh = c15.high; zone.cand1Seen = false; continue; }
+                    if (isBull && zone.lastOppHigh > 0) {
+                        const trig = (c15.close > zone.lastOppHigh) || zone.cand1Seen;
+                        if (!trig) { zone.cand1Seen = true; continue; }
+                        const entryPrice = currentPrice.ask;
+                        const slPrice = parseFloat(Math.min(zone.zoneBottom, entryPrice - minSlDist).toFixed(2));
+                        const riskDist = entryPrice - slPrice;
+                        const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);
+                        if (!lots || lots <= 0) break;
+                        addEngineLog(`[Big Boys Daily BUY] ${symbol} | Risk: ${accRisk}% | Lots: ${lots} | SL: ${slPrice}`);
+                        await connection.createMarketBuyOrder(symbol, lots, slPrice, 0, { comment: `BBD15M Risk:${riskDist.toFixed(2)}`, magic: MAGIC_NUMBER });
+                        zone.isActive = false;
+                        break;
+                    }
+                }
+            }
+        } catch (e) {
+            addEngineLog(`[Big Boys Daily Error] ${symbol}: ${e.message}`);
+        }
     }
 
     async evaluateDecember1M(account, connection, attached, symbol, currentPrice) {

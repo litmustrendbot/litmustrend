@@ -83,6 +83,22 @@ window.STRATEGY_PLAYBOOKS = {
             slText: 'SL at 50% & Candle End',
             tpText: '1:10→+5R / 1:15→+10R / 1:20→+15R'
         }
+    },
+    big_boys_daily: {
+        marketOpen: 'At market open, Big Boys Daily marks the Previous Day Close (PDC) on the Daily (D1) chart. Above PDC, only Bullish 1H setups are allowed; below PDC, only Bearish 1H setups are allowed.',
+        formation: 'Scans the 1-Hour (1H) chart for Break of Structure (BOS) aligned with the D1 bias, marking fresh 1H Fair Value Gaps (FVG) left behind by institutional displacement.',
+        entryPattern: 'When price retraces into an active 1H FVG, the bot drops to the 15-Minute (15M) chart and enters on a confirmed 15M reversal candle (closing past the prior pullback candle extreme or two consecutive reversal candles).',
+        tradeManagement: 'Stop Loss sits outside the 1H FVG extreme (averaging ~$10.79 on Gold, immune to normal spread). Uses the Big Boys Stepped Trailing Stop Ladder (1:3→BE, 1:5→+1R, 1:9→+5R, 1:13→+10R, uncapped trailing up to +93R).',
+        diagram: {
+            htfLabel: 'D1 Previous Day Close (Bias)',
+            poiLabel: '1H BOS & 1H Fair Value Gap',
+            entryLabel: '15M Reversal Candle Trigger',
+            mgmtLabel: '1:3 BE → +1R/+5R/+10R Stepped Ladder',
+            sweepText: 'Retrace into 1H FVG',
+            beText: 'BE Protected (+3R)',
+            slText: 'SL outside 1H FVG',
+            tpText: 'Uncapped Ladder Trail'
+        }
     }
 };
 

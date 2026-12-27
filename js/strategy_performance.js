@@ -427,7 +427,7 @@ function renderStrategyPerformanceUI() {
                 <div class="sp-surface sp-hero-surface">
                     <div class="sp-hero-top">
                         <div class="sp-hero-headline">
-                            <div class="sp-hero-eyebrow">${stratMeta.name} · ${stratMeta.tf}</div>
+                            <div class="sp-hero-eyebrow">${stratMeta.name} · ${stratMeta.tf}${d && d.feedSource ? ` · ${d.feedSource}` : ''}</div>
                             <div class="sp-hero-pnl ${pnlPositive ? 'pos' : 'neg'}">${formatUsdSigned(financials.netPnlUsd)}</div>
                             <div class="sp-hero-meta">
                                 <span>${financials.returnPct >= 0 ? '+' : ''}${financials.returnPct}%</span>

@@ -2,10 +2,69 @@
 // Evaluates actual strategy rules on real live/historical market candles across Daily, Weekly, Monthly, Yearly & All-Time.
 
 const SYMBOL_MAP = {
-    XAUUSD: { yahoo: 'GC=F', name: 'Gold (XAU/USD)', contractSize: 100, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, minSlDist: 0.50 },
-    EURUSD: { yahoo: 'EURUSD=X', name: 'EUR/USD', contractSize: 100000, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, minSlDist: 0.0005 },
-    GBPUSD: { yahoo: 'GBPUSD=X', name: 'GBP/USD', contractSize: 100000, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, minSlDist: 0.0005 }
+    XAUUSD: { yahoo: 'GC=F', mt5: ['XAUUSDm', 'XAUUSDc', 'XAUUSD'], name: 'Gold (XAU/USD)', contractSize: 100, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 2, minSlDist: 0.50 },
+    EURUSD: { yahoo: 'EURUSD=X', mt5: ['EURUSDm', 'EURUSDc', 'EURUSD'], name: 'EUR/USD', contractSize: 100000, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, minSlDist: 0.0005 },
+    GBPUSD: { yahoo: 'GBPUSD=X', mt5: ['GBPUSDm', 'GBPUSDc', 'GBPUSD'], name: 'GBP/USD', contractSize: 100000, minLot: 0.01, maxLot: 100, lotStep: 0.01, digits: 5, minSlDist: 0.0005 }
 };
+
+function getMetaApiToken() {
+    return process.env.METAAPI_TOKEN || "eyJhbGciOiJSUzUxMiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiIxYzBlNDdiYTcxNTc1YjQ4N2M1ZGJjNzhjODU5NDFkNiIsImFjY2Vzc1J1bGVzIjpbeyJpZCI6InRyYWRpbmctYWNjb3VudC1tYW5hZ2VtZW50LWFwaSIsIm1ldGhvZHMiOlsidHJhZGluZy1hY2NvdW50LW1hbmFnZW1lbnQtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVzdC1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcnBjLWFwaSIsIm1ldGhvZHMiOlsibWV0YWFwaS1hcGk6d3M6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVhbC10aW1lLXN0cmVhbWluZy1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOndzOnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJtZXRhc3RhdHMtYXBpIiwibWV0aG9kcyI6WyJtZXRhc3RhdHMtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6InJpc2stbWFuYWdlbWVudC1hcGkiLCJtZXRob2RzIjpbInJpc2stbWFuYWdlbWVudC1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoiY29weWZhY3RvcnktYXBpIiwibWV0aG9kcyI6WyJjb3B5ZmFjdG9yeS1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoibXQtbWFuYWdlci1hcGkiLCJtZXRob2RzIjpbIm10LW1hbmFnZXItYXBpOnJlc3Q6ZGVhbGluZzoqOioiLCJtdC1tYW5hZ2VyLWFwaTpyZXN0OnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJiaWxsaW5nLWFwaSIsIm1ldGhvZHMiOlsiYmlsbGluZy1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfV0sImlnbm9yZVJhdGVMaW1pdHMiOmZhbHNlLCJ0b2tlbklkIjoiMjAyMTAyMTMiLCJpbXBlcnNvbmF0ZWQiOmZhbHNlLCJyZWFsVXNlcklkIjoiMWMwZTQ3YmE3MTU3NWI0ODdjNWRiYzc4Yzg1OTQxZDYiLCJpYXQiOjE3OTM0MDQ4NzQsImV4cCI6MTgwMTE4MDg3NH0.mf7qTzcLGLbMYvaYd5xZxAKbU6hEKsoDE98xgcP4SZMYSCfXbQYnz9bHgcmtIBG3smG5xq04hMUteJTvQMV6eGrR6hPw5NtH7sB5ZzFQDuEDKE4y4NzUXiePOOZgHTxjtc570IgQJTF3TXN943mqehQHK2gRghUD1IVg40wFZMe3z_K7mN9mgUXe2zo_YSJyYKh1B5xAa_MSq2jiVmD6ZZJR5_dhB85oEC44G4UC9uyAoZggW7bUsiPla_pTfagSkG03TdOxKcwT7nCN1nGTj7CfnAQgITHaYQ_IYK6sjbfuadNNLc4QPxRKfw9F0Gw__LfaUEx2QiFlkko2P-FQ27siLSgxlr4CGZm7NurZ6o0n14fw4pO2EQesOc_6APD1C5tY5JP8QjqXU5lWRsujI3LnVgc2QpHJHpaZm-86N07kHpFUuBFqnwD97A0bTaNvtmoyklfpzcFDAx5b9ioIbnm3bkL9KOgUl1w4yh9uKfZzzf0LTtKH7qMbeKNCv-OKbPpxD3yutg896E_a_deepShGBKrm4fWJNRPBqjtL-uCTDMSE8allJG_9eOdFUZyLAp3v__h_qnQgNHg0NDkVow0r2-wyq_-W3rR1B_y7bscql-zCK57TFL1xbMLM1lBc7_f1uMIRWG2wR7MxeIq7D8vKqCgmb9wAptLered_YBo";
+}
+
+async function getActiveMetaApiAccount() {
+    const token = getMetaApiToken();
+    if (!token) return null;
+    try {
+        const res = await fetch('https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai/users/current/accounts', {
+            headers: { 'auth-token': token }
+        });
+        if (!res.ok) return null;
+        const accs = await res.json();
+        if (!Array.isArray(accs) || accs.length === 0) return null;
+        const deployed = accs.filter(a => a.state === 'DEPLOYED');
+        const pool = deployed.length > 0 ? deployed : accs;
+        const chosen = pool.find(a => /exness/i.test(a.server || '')) || pool[0];
+        return {
+            token,
+            id: chosen._id || chosen.id,
+            region: chosen.region || 'london',
+            server: chosen.server || 'MT5',
+            state: chosen.state
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+async function fetchMetaApiCandles(ctx, mt5Symbols, timeframe, limit = 1000) {
+    if (!ctx || !ctx.id) return null;
+    for (const sym of mt5Symbols) {
+        try {
+            const url = `https://mt-market-data-client-api-v1.${ctx.region}.agiliumtrade.ai/users/current/accounts/${ctx.id}/historical-market-data/symbols/${encodeURIComponent(sym)}/timeframes/${timeframe}/candles?limit=${limit}`;
+            const res = await fetch(url, { headers: { 'auth-token': ctx.token } });
+            if (!res.ok) continue;
+            const raw = await res.json();
+            if (!Array.isArray(raw) || raw.length === 0) continue;
+            const bars = [];
+            for (const c of raw) {
+                const t = new Date(c.time).getTime();
+                if (!t || c.open == null || c.high == null || c.low == null || c.close == null) continue;
+                bars.push({
+                    time: t,
+                    open: Number(c.open),
+                    high: Number(c.high),
+                    low: Number(c.low),
+                    close: Number(c.close)
+                });
+            }
+            if (bars.length > 0) {
+                bars.sort((a, b) => a.time - b.time);
+                return { bars, symbolUsed: sym };
+            }
+        } catch (e) {}
+    }
+    return null;
+}
 
 function getLadderLockedR(maxR) {
     if (maxR >= 40.0) return Math.floor(maxR - 4.0);
@@ -554,50 +613,97 @@ module.exports = async (req, res) => {
         let d1Bars = [];
         let maxZoneAgeMs = 12 * 3600 * 1000;
         let evaluationTimeframe = '5M';
+        let feedSource = 'Yahoo Finance (Fallback)';
+
+        const useMetaApiFirst = (period === 'daily' || period === 'weekly' || period === 'monthly');
+        const metaCtx = useMetaApiFirst ? await getActiveMetaApiAccount() : null;
 
         if (strategy === 'december_1m' && (period === 'daily' || period === 'weekly')) {
-            const [b1m, b1d] = await Promise.all([
-                fetchYahooCandles(spec.yahoo, '1m', '7d'),
-                fetchYahooCandles(spec.yahoo, '1d', '1mo')
-            ]);
-            triggerBars = b1m;
-            setupBars = b1m;
-            d1Bars = b1d;
+            const m1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1m', 1000) : null;
+            const d1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1d', 60) : null;
+            if (m1 && d1) {
+                triggerBars = m1.bars;
+                setupBars = m1.bars;
+                d1Bars = d1.bars;
+                feedSource = `${metaCtx.server} (${m1.symbolUsed})`;
+            } else {
+                const [b1m, b1d] = await Promise.all([
+                    fetchYahooCandles(spec.yahoo, '1m', '7d'),
+                    fetchYahooCandles(spec.yahoo, '1d', '1mo')
+                ]);
+                triggerBars = b1m;
+                setupBars = b1m;
+                d1Bars = b1d;
+            }
             evaluationTimeframe = '1M';
         } else if (strategy === 'big_boys_daily' && (period === 'daily' || period === 'weekly' || period === 'monthly')) {
-            const [b15m, b1h, b1d] = await Promise.all([
-                fetchYahooCandles(spec.yahoo, '15m', period === 'monthly' ? '60d' : '1mo'),
-                fetchYahooCandles(spec.yahoo, '1h', period === 'monthly' ? '6mo' : '3mo'),
-                fetchYahooCandles(spec.yahoo, '1d', '6mo')
-            ]);
-            triggerBars = b15m;
-            setupBars = b1h;
-            h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
-            d1Bars = b1d;
+            const m15 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '15m', 1000) : null;
+            const h1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1h', 1000) : null;
+            const d1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1d', 180) : null;
+            if (m15 && h1 && d1) {
+                triggerBars = m15.bars;
+                setupBars = h1.bars;
+                h4Bars = resampleBars(h1.bars, 4 * 3600 * 1000);
+                d1Bars = d1.bars;
+                feedSource = `${metaCtx.server} (${m15.symbolUsed})`;
+            } else {
+                const [b15m, b1h, b1d] = await Promise.all([
+                    fetchYahooCandles(spec.yahoo, '15m', period === 'monthly' ? '60d' : '1mo'),
+                    fetchYahooCandles(spec.yahoo, '1h', period === 'monthly' ? '6mo' : '3mo'),
+                    fetchYahooCandles(spec.yahoo, '1d', '6mo')
+                ]);
+                triggerBars = b15m;
+                setupBars = b1h;
+                h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
+                d1Bars = b1d;
+            }
             maxZoneAgeMs = 72 * 3600 * 1000;
             evaluationTimeframe = '15M';
         } else if (period === 'daily' || period === 'weekly') {
-            const [b5m, b15m, b1h, b1d] = await Promise.all([
-                fetchYahooCandles(spec.yahoo, '5m', '5d'),
-                fetchYahooCandles(spec.yahoo, '15m', '1mo'),
-                fetchYahooCandles(spec.yahoo, '1h', '3mo'),
-                fetchYahooCandles(spec.yahoo, '1d', '3mo')
-            ]);
-            triggerBars = b5m;
-            setupBars = b15m;
-            h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
-            d1Bars = b1d;
+            const m5 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '5m', 1000) : null;
+            const m15 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '15m', 1000) : null;
+            const h4 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '4h', 300) : null;
+            const d1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1d', 90) : null;
+            if (m5 && m15 && h4 && d1) {
+                triggerBars = m5.bars;
+                setupBars = m15.bars;
+                h4Bars = h4.bars;
+                d1Bars = d1.bars;
+                feedSource = `${metaCtx.server} (${m5.symbolUsed})`;
+            } else {
+                const [b5m, b15m, b1h, b1d] = await Promise.all([
+                    fetchYahooCandles(spec.yahoo, '5m', '5d'),
+                    fetchYahooCandles(spec.yahoo, '15m', '1mo'),
+                    fetchYahooCandles(spec.yahoo, '1h', '3mo'),
+                    fetchYahooCandles(spec.yahoo, '1d', '3mo')
+                ]);
+                triggerBars = b5m;
+                setupBars = b15m;
+                h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
+                d1Bars = b1d;
+            }
             evaluationTimeframe = '5M';
         } else if (period === 'monthly') {
-            const [b15m, b1h, b1d] = await Promise.all([
-                fetchYahooCandles(spec.yahoo, '15m', '60d'),
-                fetchYahooCandles(spec.yahoo, '1h', '6mo'),
-                fetchYahooCandles(spec.yahoo, '1d', '6mo')
-            ]);
-            triggerBars = b15m;
-            setupBars = b15m;
-            h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
-            d1Bars = b1d;
+            const m15 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '15m', 1000) : null;
+            const h4 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '4h', 500) : null;
+            const d1 = metaCtx ? await fetchMetaApiCandles(metaCtx, spec.mt5, '1d', 180) : null;
+            if (m15 && h4 && d1) {
+                triggerBars = m15.bars;
+                setupBars = m15.bars;
+                h4Bars = h4.bars;
+                d1Bars = d1.bars;
+                feedSource = `${metaCtx.server} (${m15.symbolUsed})`;
+            } else {
+                const [b15m, b1h, b1d] = await Promise.all([
+                    fetchYahooCandles(spec.yahoo, '15m', '60d'),
+                    fetchYahooCandles(spec.yahoo, '1h', '6mo'),
+                    fetchYahooCandles(spec.yahoo, '1d', '6mo')
+                ]);
+                triggerBars = b15m;
+                setupBars = b15m;
+                h4Bars = resampleBars(b1h, 4 * 3600 * 1000);
+                d1Bars = b1d;
+            }
             maxZoneAgeMs = 24 * 3600 * 1000;
             evaluationTimeframe = '15M';
         } else if (period === 'yearly') {
@@ -681,6 +787,7 @@ module.exports = async (req, res) => {
             activeDate,
             todayDate: todayStr,
             evaluationTimeframe,
+            feedSource,
             marketOpen,
             latestMarketBarTime,
             availableDates: availableDates.slice(0, 14),

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Account — LitmusTrend Bot</title>
+    <link rel="icon" type="image/png" href="assets/litmus_logo.png?v=3.9">
+    <link rel="stylesheet" href="css/styles.css?v=8.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="light-theme" data-page="add-account">
+
+    <div class="ambient-glow"></div>
+    <div class="bg-watermark-logo" aria-hidden="true"></div>
+
+    <section id="passcodeScreen" class="screen active-screen">
+        <div class="passcode-panel">
+            <div class="brand-badge-row">
+                <img src="assets/litmus_logo.png" class="brand-hero-logo" alt="LitmusTrend">
+            </div>
+            <h1 class="brand-title">LitmusTrend Bot</h1>
+            <p class="brand-subtitle">Enter passcode to access your auto-trading accounts</p>
+
+            <form id="passcodeForm">
+                <input type="password" id="passcodeInput" class="passcode-input" placeholder="Enter Passcode" autocomplete="off" required>
+                <button type="submit" class="btn btn-primary btn-block">Unlock Dashboard</button>
+                <div id="passcodeError" class="passcode-error"></div>
+            </form>
+        </div>
+    </section>
+
+    <section id="dashboardScreen" class="screen app-layout">
+        <aside class="sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand" data-action="toggle-sidebar" title="Toggle Sidebar (Ctrl+B)">
+                    <img src="assets/litmus_logo.png" class="brand-sidebar-logo" alt="LitmusTrend">
+                    <span class="live-dot"></span>
+                    <span class="brand-name">LitmusTrend Bot</span>
+                </div>
+                <div class="sidebar-header-actions">
+                    <button type="button" class="btn-icon" id="btnToggleSidebar" data-action="toggle-sidebar" title="Minimize Sidebar (Ctrl+B)" aria-label="Minimize Sidebar">
+                        <svg class="icon-sidebar-toggle" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="9" y1="3" x2="9" y2="21"></line>
+                            <path class="toggle-arrow" d="m14 15-3-3 3-3"></path>
+                        </svg>
+                    </button>
+                    <button type="button" class="btn-icon header-btn-aux" data-action="toggle-theme" title="Toggle Theme (or Triple-Tap anywhere)" aria-label="Toggle Theme">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
+                        </svg>
+                    </button>
+                    <button type="button" class="btn-icon header-btn-aux" data-action="lock-portal" title="Lock Dashboard" aria-label="Lock Dashboard">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav-group" aria-label="Main Navigation">
+                <a class="sidebar-nav-btn" id="navBtnSocial" href="todays-trades.html" title="Today's Trades">
+                    <span class="sidebar-nav-icon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 3v18h18"></path>
+                            <path d="m19 9-5 5-4-4-3 3"></path>
+                        </svg>
+                    </span>
+                    <span class="nav-btn-text">Today's Trades</span>
+                </a>
+                <a class="sidebar-nav-btn" id="navBtnManager" href="account-manager.html" title="Account Manager">
+                    <span class="sidebar-nav-icon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="2" y1="14" x2="6" y2="14"></line>
+                            <line x1="10" y1="8" x2="14" y2="8"></line>
+                            <line x1="18" y1="16" x2="22" y2="16"></line>
+                        </svg>
+                    </span>
+                    <span class="nav-btn-text">Account Manager</span>
+                </a>
+                <a class="sidebar-nav-btn" id="navBtnBot" href="index.html" title="History">
+                    <span class="sidebar-nav-icon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <polyline points="12 7 12 12 15 14"></polyline>
+                        </svg>
+                    </span>
+                    <span class="nav-btn-text">History</span>
+                </a>
+                <div class="sidebar-nav-accordion" id="navJournalAccordion">
+                    <button type="button" class="sidebar-nav-btn has-submenu" id="navBtnJournal" data-action="toggle-journal" title="Journal">
+                        <span class="sidebar-nav-icon">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                            </svg>
+                        </span>
+                        <span class="nav-btn-text">Journal</span>
+                        <svg class="submenu-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="sidebar-submenu" id="journalSubmenu">
+                        <a class="sidebar-subnav-btn" id="subnavBtnStrategyJournal" href="strategy-journal.html" title="Strategy Journal">
+                            <span class="subnav-btn-icon">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                    <polyline points="17 6 23 6 23 12"></polyline>
+                                </svg>
+                            </span>
+                            <span class="subnav-btn-text">Strategy Journal</span>
+                        </a>
+                        <a class="sidebar-subnav-btn" id="subnavBtnTradeJournal" href="trade-journal.html" title="Trade Journal">
+                            <span class="subnav-btn-icon">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                </svg>
+                            </span>
+                            <span class="subnav-btn-text">Trade Journal</span>
+                        </a>
+                    </div>
+                </div>
+                <a class="sidebar-nav-btn" id="navBtnStrategyPerformance" href="strategy-performance.html" title="Strategy Performance">
+                    <span class="sidebar-nav-icon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                    </span>
+                    <span class="nav-btn-text">Strategy Performance</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-action">
+                <a class="btn btn-primary btn-block btn-sm btn-add-acc" id="btnAddAccountSidebar" href="add-account.html" title="Add Account">
+                    <span class="btn-text">+ Add Account</span>
+                    <span class="btn-icon-plus">+</span>
+                </a>
+            </div>
+
+            <div class="sidebar-section-title">ACCOUNTS (<span id="accountsCount">0</span>)</div>
+            <div class="accounts-list" id="accountsList"></div>
+        </aside>
+
+        <main class="analysis-viewport">
+            <div id="addAccountPage" class="account-page-view">
+                <div class="page-top-bar">
+                    <div>
+                        <h2 id="wizardHeadingText">New Strategy 1%</h2>
+                    </div>
+                    <button type="button" class="btn-action" id="btnCancelAddPage" data-action="close-add-account">← Back to Dashboard</button>
+                </div>
+
+                <div class="wizard-stepper">
+                    <div class="wizard-step-node active" id="stepNode1" data-wizard-step="1">
+                        <span class="step-circle">1</span>
+                        <span class="step-label">Select Strategy</span>
+                    </div>
+                    <div class="stepper-line" id="stepLine1"></div>
+                    <div class="wizard-step-node" id="stepNode2" data-wizard-step="2">
+                        <span class="step-circle">2</span>
+                        <span class="step-label">MT5 Credentials</span>
+                    </div>
+                </div>
+
+                <div id="wizardPanel1" class="wizard-panel active-panel">
+                    <div class="wizard-step-header">
+                        <h3 class="wizard-step-title">Select Strategy</h3>
+                        <p class="wizard-step-subtitle">Choose the strategy for this account.</p>
+                    </div>
+
+                    <div class="wizard-strategy-grid">
+                        <div id="cardBigBoys" class="strategy-pick-card strategy-pick-card--row selected" data-strategy-pick="The Big Boys 4H">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title">The Big Boys</h4>
+                                <p class="strategy-card-sub">4H / 15M / 5M</p>
+                            </div>
+                        </div>
+
+                        <div id="cardNewStrategy" class="strategy-pick-card strategy-pick-card--row" data-strategy-pick="New Strategy 1%">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title">New Strategy</h4>
+                                <p class="strategy-card-sub">D1 / 15M / 5M</p>
+                            </div>
+                        </div>
+
+                        <div id="cardPrincess" class="strategy-pick-card strategy-pick-card--row" data-strategy-pick="Princess Strategy">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title strategy-card-title--purple">Princess Strategy</h4>
+                                <p class="strategy-card-sub">4H / 15M / 5M</p>
+                            </div>
+                        </div>
+
+                        <div id="cardAMS" class="strategy-pick-card strategy-pick-card--row" data-strategy-pick="After Market Strategy (AMS)">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title strategy-card-title--sky">After Market Strategy</h4>
+                                <p class="strategy-card-sub">15M POI / 5M Entry / 10% Risk</p>
+                            </div>
+                        </div>
+
+                        <div id="cardDecember1M" class="strategy-pick-card strategy-pick-card--row" data-strategy-pick="December 1M">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title strategy-card-title--amber">December 1M</h4>
+                                <p class="strategy-card-sub">D1 Bias / 1M Split 50% / 10% Setup</p>
+                            </div>
+                        </div>
+
+                        <div id="cardBigBoysDaily" class="strategy-pick-card strategy-pick-card--row" data-strategy-pick="Big Boys Daily">
+                            <div class="strategy-card-radio"></div>
+                            <div>
+                                <h4 class="strategy-card-title strategy-card-title--green">Big Boys Daily</h4>
+                                <p class="strategy-card-sub">D1 / 1H / 15M</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wizard-next-row">
+                        <button type="button" class="btn btn-primary btn-lg" data-wizard-step="2">
+                            <span class="btn-text">Proceed to MT5 Setup</span>
+                            <span class="btn-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="wizardPanel2" class="wizard-panel hidden">
+                    <div class="step-nav-bar">
+                        <button type="button" class="btn-step-back" data-wizard-step="1">← Back</button>
+                        <span class="active-choice-chip" id="panel2StrategyBadge">
+                            <span class="dot-indicator"></span>
+                            <span id="panel2StrategyName">The Big Boys (4H / 15M / 5M)</span>
+                        </span>
+                    </div>
+
+                    <div class="seamless-form-wrap">
+                        <form id="addAccountForm">
+                            <input type="hidden" id="accStrategy" value="The Big Boys 4H" required>
+
+                            <div class="form-group">
+                                <label for="accName">Account Name</label>
+                                <input type="text" id="accName" class="form-input" placeholder="e.g. My Trading Account" required>
+                            </div>
+
+                            <div class="form-group">
+                                <div class="field-label-row">
+                                    <label for="brokerSearchInput">Broker MT5 Server</label>
+                                    <button type="button" class="btn-text-link" id="btnToggleManualServer" data-action="toggle-manual-server">Enter Manually</button>
+                                </div>
+
+                                <div class="broker-quick-pills-wrap">
+                                    <div class="broker-pills">
+                                        <button type="button" class="broker-pill" data-broker="Exness">Exness</button>
+                                        <button type="button" class="broker-pill" data-broker="FTMO">FTMO</button>
+                                        <button type="button" class="broker-pill" data-broker="IC Markets">IC Markets</button>
+                                        <button type="button" class="broker-pill" data-broker="FBS">FBS</button>
+                                        <button type="button" class="broker-pill" data-broker="Octa">Octa</button>
+                                        <button type="button" class="broker-pill" data-broker="Deriv">Deriv</button>
+                                        <button type="button" class="broker-pill" data-broker="XM">XM</button>
+                                    </div>
+                                </div>
+
+                                <div id="brokerSearchMode" class="broker-search-wrap">
+                                    <input type="text" id="brokerSearchInput" class="form-input search-input" placeholder="Search broker or server (e.g. Exness, FTMO)..." autocomplete="off">
+
+                                    <div id="selectedServerDisplay" class="selected-server-chip hidden">
+                                        <div class="selected-server-info">
+                                            <img id="selectedServerLogo" class="broker-logo-img" src="" alt="">
+                                            <strong id="selectedServerName"></strong>
+                                        </div>
+                                        <button type="button" class="chip-clear" data-action="clear-server">Change</button>
+                                    </div>
+
+                                    <div id="brokerSearchResults" class="broker-dropdown hidden"></div>
+                                    <input type="hidden" id="accServer" required>
+                                </div>
+
+                                <div id="brokerManualMode" class="hidden">
+                                    <input type="text" id="accServerManual" class="form-input font-mono" placeholder="e.g. Exness-MT5Real7">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="accLogin">MT5 Login ID</label>
+                                    <input type="text" id="accLogin" class="form-input font-mono" placeholder="e.g. 2108930" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="accPassword">MT5 Password</label>
+                                    <div class="input-password-wrap">
+                                        <input type="password" id="accPassword" class="form-input font-mono" placeholder="••••••••••••" required>
+                                        <button type="button" class="btn-password-toggle" data-action="toggle-password" title="Toggle password visibility" aria-label="Toggle password visibility">
+                                            <span id="togglePasswordIcon">
+                                                <svg class="svg-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <div class="field-label-row">
+                                    <label>Trading Instrument</label>
+                                    <span class="instrument-sync-badge" id="instrumentSyncBadge">
+                                        <span class="sync-dot"></span>
+                                        <span id="instrumentSyncText">Broker Symbol: XAUUSD (Auto-Synced)</span>
+                                    </span>
+                                </div>
+                                <div class="instrument-selector-grid">
+                                    <div class="instrument-card active" id="instCardXAU" data-instrument="XAUUSD">
+                                        <div class="inst-left">
+                                            <div class="inst-icon-wrap">
+                                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <circle cx="12" cy="12" r="9" stroke="#eab308" fill="rgba(234, 179, 8, 0.12)"></circle>
+                                                    <path d="M12 7v10M9.5 9.5h5a2.5 2.5 0 0 1 0 5h-5" stroke="#ca8a04"></path>
+                                                </svg>
+                                            </div>
+                                            <div class="inst-details">
+                                                <div class="inst-symbol">XAUUSD</div>
+                                                <div class="inst-name">Gold / US Dollar</div>
+                                            </div>
+                                        </div>
+                                        <div class="inst-check">
+                                            <svg class="svg-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="instrument-card" id="instCardNAS" data-instrument="NAS100">
+                                        <div class="inst-left">
+                                            <div class="inst-icon-wrap">
+                                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" stroke="#16a34a"></polyline>
+                                                    <polyline points="16 7 22 7 22 13" stroke="#16a34a"></polyline>
+                                                </svg>
+                                            </div>
+                                            <div class="inst-details">
+                                                <div class="inst-symbol">NAS100</div>
+                                                <div class="inst-name">Nasdaq 100 Index</div>
+                                            </div>
+                                        </div>
+                                        <div class="inst-check">
+                                            <svg class="svg-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="instrument-card" id="instCardBTC" data-instrument="BTCUSD">
+                                        <div class="inst-left">
+                                            <div class="inst-icon-wrap">
+                                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <circle cx="12" cy="12" r="9" stroke="#f97316" fill="rgba(249, 115, 22, 0.12)"></circle>
+                                                    <path d="M9 8h4.5a2 2 0 0 1 0 4H9m0 0h5a2 2 0 0 1 0 4H9m3-8V6m0 10v2" stroke="#ea580c"></path>
+                                                </svg>
+                                            </div>
+                                            <div class="inst-details">
+                                                <div class="inst-symbol">BTCUSD</div>
+                                                <div class="inst-name">Bitcoin (24/7 Trading)</div>
+                                            </div>
+                                        </div>
+                                        <div class="inst-check">
+                                            <svg class="svg-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="accInstrument" value="XAUUSD" required>
+                            </div>
+
+                            <div class="form-actions-row">
+                                <button type="button" class="btn btn-secondary btn-lg" data-wizard-step="1">← Back to Strategy</button>
+                                <button type="submit" class="btn btn-primary btn-lg btn-glow" id="btnSaveAcc">
+                                    <span class="btn-icon-symbol">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                        </svg>
+                                    </span>
+                                    <span class="btn-text">Create Account & Start Bot</span>
+                                    <span class="btn-arrow">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                                            <polyline points="12 5 19 12 12 19"></polyline>
+                                        </svg>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div id="accModalError" class="passcode-error"></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <div id="themeToast" class="theme-toast">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span>Dark Mode Activated</span>
+    </div>
+
+    <script src="js/app.js?v=8.0" defer></script>
+</body>
+</html>

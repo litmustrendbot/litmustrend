@@ -6847,3 +6847,104 @@ body.dark-theme .trade-origin-pill.human {
         border-bottom: 1px solid var(--border-subtle);
     }
 }
+
+
+/* ====================================================================
+   EXTRACTED PAGE & COMPONENT UTILITIES (ZERO INLINE STYLES IN HTML)
+   ==================================================================== */
+.sidebar-header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.is-hidden-inline {
+    display: none;
+}
+
+.mt-4 { margin-top: 4px; }
+.mt-14 { margin-top: 14px; }
+.mt-16 { margin-top: 16px; }
+.font-bold { font-weight: 700; }
+.text-right { text-align: right; }
+
+.apple-settings-header--compact {
+    padding: 16px 24px;
+}
+
+.legend-bot {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.legend-manual {
+    color: #eab308;
+    font-weight: 700;
+}
+
+.wizard-step-header {
+    margin-bottom: 20px;
+}
+
+.wizard-step-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 6px 0;
+}
+
+.wizard-step-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+.wizard-strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.strategy-pick-card--row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 20px;
+}
+
+.strategy-card-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.strategy-card-title--purple { color: #c084fc; }
+.strategy-card-title--sky { color: #0284c7; }
+.strategy-card-title--amber { color: #f59e0b; }
+.strategy-card-title--green { color: #16a34a; }
+
+.strategy-card-sub {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.wizard-next-row {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.lightbox-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.lightbox-subtitle {
+    font-size: 0.8rem;
+    color: #94a3b8;
+}

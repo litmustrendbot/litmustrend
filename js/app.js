@@ -25034,6 +25034,9 @@ function startLiveSync() {
                     }
 
                     if (modified) anyModified = true;
+                    if (!live.instruments || !Array.isArray(live.instruments) || live.instruments.length === 0) {
+                        syncAccountSettingsToBackend(acc);
+                    }
                 }
             } catch (e) {
                 // Silently ignore network hiccup

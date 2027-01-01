@@ -140,9 +140,9 @@ module.exports = async (req, res) => {
                                 liveAccounts[key] = {
                                     login: key,
                                     server: info.server || match.server,
-                                    strategy: 'The Big Boys 4H',
-                                    riskPercent: 2.0,
-                                    instruments: ['XAUUSD'],
+                                    strategy: null,
+                                    riskPercent: null,
+                                    instruments: null,
                                     isPaused: false,
                                     balance: info.balance,
                                     equity: info.equity,

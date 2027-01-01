@@ -24995,52 +24995,64 @@ function startLiveSync() {
     if (liveSyncInterval) clearInterval(liveSyncInterval);
 
     const triggerSync = async () => {
-        const acc = accounts.find(a => a.id === selectedAccountId);
-        if (!acc || !acc.login) return;
+        let anyModified = false;
+        for (const acc of accounts) {
+            if (!acc || !acc.login) continue;
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/portal/sync?login=${encodeURIComponent(acc.login)}`);
+                if (!res.ok) continue;
+                const json = await res.json();
+                if (json && json.success && json.data) {
+                    const live = json.data;
+                    let modified = false;
 
-        try {
-            const res = await fetch(`${API_BASE_URL}/api/portal/sync?login=${encodeURIComponent(acc.login)}`);
-            if (!res.ok) return;
-            const json = await res.json();
-            if (json && json.success && json.data) {
-                const live = json.data;
-                let modified = false;
-
-                if (live.balance !== undefined && live.balance !== acc.balance) {
-                    acc.balance = live.balance;
-                    modified = true;
-                }
-                if (live.equity !== undefined && live.equity !== acc.equity) {
-                    acc.equity = live.equity;
-                    modified = true;
-                }
-                if (live.currency && live.currency !== acc.currency) {
-                    acc.currency = live.currency;
-                    modified = true;
-                }
-                if (live.isCent !== undefined && live.isCent !== acc.isCent) {
-                    acc.isCent = live.isCent;
-                    modified = true;
-                }
-                if (JSON.stringify(acc.activeTrade) !== JSON.stringify(live.activeTrade)) {
-                    acc.activeTrade = live.activeTrade;
-                    modified = true;
-                }
-                if (live.trades && Array.isArray(live.trades) && live.trades.length > 0) {
-                    if (JSON.stringify(acc.trades) !== JSON.stringify(live.trades)) {
-                        acc.trades = live.trades;
+                    if (live.balance !== undefined && live.balance !== acc.balance) {
+                        acc.balance = live.balance;
                         modified = true;
                     }
-                }
+                    if (live.equity !== undefined && live.equity !== acc.equity) {
+                        acc.equity = live.equity;
+                        modified = true;
+                    }
+                    if (live.currency && live.currency !== acc.currency) {
+                        acc.currency = live.currency;
+                        modified = true;
+                    }
+                    if (live.isCent !== undefined && live.isCent !== acc.isCent) {
+                        acc.isCent = live.isCent;
+                        modified = true;
+                    }
+                    if (JSON.stringify(acc.activeTrade) !== JSON.stringify(live.activeTrade)) {
+                        acc.activeTrade = live.activeTrade;
+                        modified = true;
+                    }
+                    if (live.trades && Array.isArray(live.trades) && live.trades.length > 0) {
+                        if (JSON.stringify(acc.trades) !== JSON.stringify(live.trades)) {
+                            acc.trades = live.trades;
+                            modified = true;
+                        }
+                    }
 
-                if (modified) {
-                    saveAccounts();
-                    renderSidebar();
-                    selectAccount(acc.id);
+                    if (modified) anyModified = true;
                 }
+            } catch (e) {
+                // Silently ignore network hiccup
             }
-        } catch (e) {
-            // Silently ignore network hiccup
+        }
+
+        if (anyModified) {
+            saveAccounts();
+            renderSidebar();
+            if (currentLitmusView === 'bot') {
+                const activeEl = document.getElementById('activeAnalysis');
+                if (activeEl && !activeEl.classList.contains('hidden') && selectedAccountId) {
+                    selectAccount(selectedAccountId);
+                } else {
+                    renderHistoryOverview();
+                }
+            } else if (currentLitmusView === 'manager') {
+                renderAccountManager();
+            }
         }
     };
 

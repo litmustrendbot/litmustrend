@@ -8,10 +8,23 @@
 const MetaApi = require('metaapi.cloud-sdk').default;
 
 const METAAPI_TOKEN = process.env.METAAPI_TOKEN || "eyJhbGciOiJSUzUxMiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiIxYzBlNDdiYTcxNTc1YjQ4N2M1ZGJjNzhjODU5NDFkNiIsImFjY2Vzc1J1bGVzIjpbeyJpZCI6InRyYWRpbmctYWNjb3VudC1tYW5hZ2VtZW50LWFwaSIsIm1ldGhvZHMiOlsidHJhZGluZy1hY2NvdW50LW1hbmFnZW1lbnQtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVzdC1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcnBjLWFwaSIsIm1ldGhvZHMiOlsibWV0YWFwaS1hcGk6d3M6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVhbC10aW1lLXN0cmVhbWluZy1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOndzOnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJtZXRhc3RhdHMtYXBpIiwibWV0aG9kcyI6WyJtZXRhc3RhdHMtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6InJpc2stbWFuYWdlbWVudC1hcGkiLCJtZXRob2RzIjpbInJpc2stbWFuYWdlbWVudC1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoiY29weWZhY3RvcnktYXBpIiwibWV0aG9kcyI6WyJjb3B5ZmFjdG9yeS1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoibXQtbWFuYWdlci1hcGkiLCJtZXRob2RzIjpbIm10LW1hbmFnZXItYXBpOnJlc3Q6ZGVhbGluZzoqOioiLCJtdC1tYW5hZ2VyLWFwaTpyZXN0OnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJiaWxsaW5nLWFwaSIsIm1ldGhvZHMiOlsiYmlsbGluZy1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfV0sImlnbm9yZVJhdGVMaW1pdHMiOmZhbHNlLCJ0b2tlbklkIjoiMjAyMTAyMTMiLCJpbXBlcnNvbmF0ZWQiOmZhbHNlLCJyZWFsVXNlcklkIjoiMWMwZTQ3YmE3MTU3NWI0ODdjNWRiYzc4Yzg1OTQxZDYiLCJpYXQiOjE3OTM0MDQ4NzQsImV4cCI6MTgwMTE4MDg3NH0.mf7qTzcLGLbMYvaYd5xZxAKbU6hEKsoDE98xgcP4SZMYSCfXbQYnz9bHgcmtIBG3smG5xq04hMUteJTvQMV6eGrR6hPw5NtH7sB5ZzFQDuEDKE4y4NzUXiePOOZgHTxjtc570IgQJTF3TXN943mqehQHK2gRghUD1IVg40wFZMe3z_K7mN9mgUXe2zo_YSJyYKh1B5xAa_MSq2jiVmD6ZZJR5_dhB85oEC44G4UC9uyAoZggW7bUsiPla_pTfagSkG03TdOxKcwT7nCN1nGTj7CfnAQgITHaYQ_IYK6sjbfuadNNLc4QPxRKfw9F0Gw__LfaUEx2QiFlkko2P-FQ27siLSgxlr4CGZm7NurZ6o0n14fw4pO2EQesOc_6APD1C5tY5JP8QjqXU5lWRsujI3LnVgc2QpHJHpaZm-86N07kHpFUuBFqnwD97A0bTaNvtmoyklfpzcFDAx5b9ioIbnm3bkL9KOgUl1w4yh9uKfZzzf0LTtKH7qMbeKNCv-OKbPpxD3yutg896E_a_deepShGBKrm4fWJNRPBqjtL-uCTDMSE8allJG_9eOdFUZyLAp3v__h_qnQgNHg0NDkVow0r2-wyq_-W3rR1B_y7bscql-zCK57TFL1xbMLM1lBc7_f1uMIRWG2wR7MxeIq7D8vKqCgmb9wAptLered_YBo";
-const SYMBOLS = (process.env.TRADING_SYMBOLS || process.env.TRADING_SYMBOL || 'XAUUSDc,XAUUSDm,XAUUSD,BTCUSDc,BTCUSDm,BTCUSD,NAS100c,NAS100m,NAS100')
+const SYMBOLS = (process.env.TRADING_SYMBOLS || process.env.TRADING_SYMBOL || 'XAUUSDc,XAUUSDm,XAUUSD,BTCUSDc,BTCUSDm,BTCUSD,NAS100c,NAS100m,NAS100,EURUSDc,EURUSDm,EURUSD,GBPUSDc,GBPUSDm,GBPUSD,US30c,US30m,US30')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
+
+function getSymbolDigits(symbol) {
+    const u = String(symbol || '').toUpperCase();
+    if (u.includes('EUR') || u.includes('GBP') || u.includes('AUD') || u.includes('NZD') || u.includes('CAD') || u.includes('CHF')) {
+        return u.includes('JPY') ? 3 : 5;
+    }
+    if (u.includes('JPY')) return 3;
+    return 2;
+}
+
+function isForexSymbol(symbol) {
+    return getSymbolDigits(symbol) !== 2;
+}
 
 function matchesAttachedInstrument(sym, instruments) {
     if (!Array.isArray(instruments) || instruments.length === 0) return true;
@@ -32,7 +45,8 @@ function getMinSlDist(symbol, currentPrice) {
         ? Math.max(0, currentPrice.ask - currentPrice.bid)
         : 0;
     if (upper.includes('BTC')) return Math.max(30.0, spread * 4.0);
-    if (upper.includes('NAS')) return Math.max(5.0, spread * 3.0);
+    if (upper.includes('NAS') || upper.includes('US30')) return Math.max(5.0, spread * 3.0);
+    if (isForexSymbol(upper)) return Math.max(upper.includes('JPY') ? 0.05 : 0.0005, spread * 2.0);
     return Math.max(0.50, spread * 2.0);
 }
 
@@ -319,14 +333,19 @@ class LitmusCloudEngine {
         // On Exness Standard (XAUUSD): 1 Standard lot = 100 oz. 1 lot moves $100 USD per $1.00 move (0.01 lot = $1.00 per $1.00).
         // Therefore, 1 full lot moves exactly 100 account currency units per $1.00 in BOTH Cent (USC) and Standard (USD) accounts!
         let lossPerLot = 0;
-        if (symbol.toUpperCase().includes('XAU') || symbol.toUpperCase().includes('GOLD')) {
+        const upperSym = symbol.toUpperCase();
+        if (upperSym.includes('XAU') || upperSym.includes('GOLD')) {
             lossPerLot = 100.0 * riskDist;
-        } else if (symbol.toUpperCase().includes('BTC')) {
+        } else if (upperSym.includes('BTC')) {
             lossPerLot = 1.0 * riskDist;
-        } else if (symbol.toUpperCase().includes('NAS')) {
-            lossPerLot = 20.0 * riskDist;
         } else if (spec && spec.tickSize > 0 && spec.tickValue > 0) {
             lossPerLot = (riskDist / spec.tickSize) * spec.tickValue;
+        } else if (upperSym.includes('NAS')) {
+            lossPerLot = 20.0 * riskDist;
+        } else if (upperSym.includes('US30')) {
+            lossPerLot = 1.0 * riskDist;
+        } else if (isForexSymbol(upperSym)) {
+            lossPerLot = 100000.0 * riskDist;
         } else {
             lossPerLot = 100.0 * riskDist;
         }
@@ -435,13 +454,14 @@ class LitmusCloudEngine {
             const needHistoricalScan = (activeZones.length === 0);
 
             if (bullishBOS || bearishBOS || needHistoricalScan) {
+                const dedupTol = isForexSymbol(symbol) ? 0.00005 : 0.2;
                 let fvgCount = 0;
                 for (let k = n - 2; k >= Math.max(2, n - 25) && fvgCount < 4; k--) {
                     if (r15[k] && r15[k - 1] && r15[k - 2]) {
                         if (macroBull && r15[k].low > r15[k - 2].high) {
                             const zTop = r15[k].low;
                             const zBottom = r15[k - 1].low;
-                            const exists = this.zones[symbol].some(z => Math.abs(z.zoneTop - zTop) < 0.2);
+                            const exists = this.zones[symbol].some(z => Math.abs(z.zoneTop - zTop) < dedupTol);
                             if (!exists) {
                                 this.zones[symbol].push({
                                     direction: 1, // Bullish
@@ -457,7 +477,7 @@ class LitmusCloudEngine {
                         } else if (macroBear && r15[k].high < r15[k - 2].low) {
                             const zBottom = r15[k].high;
                             const zTop = r15[k - 1].high;
-                            const exists = this.zones[symbol].some(z => Math.abs(z.zoneBottom - zBottom) < 0.2);
+                            const exists = this.zones[symbol].some(z => Math.abs(z.zoneBottom - zBottom) < dedupTol);
                             if (!exists) {
                                 this.zones[symbol].push({
                                     direction: -1, // Bearish
@@ -915,7 +935,8 @@ class LitmusCloudEngine {
                             let slPrice = zone.zoneTop;
                             const minSlDist = getMinSlDist(symbol, currentPrice);
                             if (slPrice < entryPrice + minSlDist) slPrice = entryPrice + minSlDist;
-                            slPrice = parseFloat(slPrice.toFixed(2));
+                            const digits = getSymbolDigits(symbol);
+                            slPrice = parseFloat(slPrice.toFixed(digits));
 
                             const riskDist = slPrice - entryPrice;
                             const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);
@@ -975,7 +996,8 @@ class LitmusCloudEngine {
                             let slPrice = zone.zoneBottom;
                             const minSlDist = getMinSlDist(symbol, currentPrice);
                             if (slPrice > entryPrice - minSlDist) slPrice = entryPrice - minSlDist;
-                            slPrice = parseFloat(slPrice.toFixed(2));
+                            const digits = getSymbolDigits(symbol);
+                            slPrice = parseFloat(slPrice.toFixed(digits));
 
                             const riskDist = entryPrice - slPrice;
                             const lots = this.calculateLotSize(connection, symbol, entryPrice, slPrice, accRisk);

@@ -26,6 +26,16 @@ const PRE_CLOSE_SECONDS = 15;
 const MAGIC_NUMBER = 155025;
 const MAX_CONCURRENT_POSITIONS = 10;
 
+function getMinSlDist(symbol, currentPrice) {
+    const upper = String(symbol || '').toUpperCase();
+    const spread = (currentPrice && currentPrice.ask && currentPrice.bid)
+        ? Math.max(0, currentPrice.ask - currentPrice.bid)
+        : 0;
+    if (upper.includes('BTC')) return Math.max(30.0, spread * 4.0);
+    if (upper.includes('NAS')) return Math.max(5.0, spread * 3.0);
+    return Math.max(0.50, spread * 2.0);
+}
+
 // User Stepped Trailing Stop Ladder Function
 function getLadderLockedR(maxR) {
     if (maxR >= 40.0) return Math.floor(maxR - 4.0);
@@ -656,7 +666,7 @@ class LitmusCloudEngine {
             const c15 = r15[r15.length - 1];
             const isBull = c15.close > c15.open, isBear = c15.close < c15.open;
             const pdc = this.dailyClose[symbol] || 0;
-            const minSlDist = (symbol.includes('BTC') || symbol.includes('NAS')) ? 5.0 : 0.50;
+            const minSlDist = getMinSlDist(symbol, currentPrice);
 
             for (const zone of st.zones) {
                 if (!zone.isActive) continue;
@@ -901,7 +911,7 @@ class LitmusCloudEngine {
                         if (trigger) {
                             const entryPrice = currentPrice.bid;
                             let slPrice = zone.zoneTop;
-                            const minSlDist = (symbol.includes('BTC') || symbol.includes('NAS')) ? 5.0 : 0.50;
+                            const minSlDist = getMinSlDist(symbol, currentPrice);
                             if (slPrice < entryPrice + minSlDist) slPrice = entryPrice + minSlDist;
                             slPrice = parseFloat(slPrice.toFixed(2));
 
@@ -961,7 +971,7 @@ class LitmusCloudEngine {
                         if (trigger) {
                             const entryPrice = currentPrice.ask;
                             let slPrice = zone.zoneBottom;
-                            const minSlDist = (symbol.includes('BTC') || symbol.includes('NAS')) ? 5.0 : 0.50;
+                            const minSlDist = getMinSlDist(symbol, currentPrice);
                             if (slPrice > entryPrice - minSlDist) slPrice = entryPrice - minSlDist;
                             slPrice = parseFloat(slPrice.toFixed(2));
 

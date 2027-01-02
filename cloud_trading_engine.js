@@ -1261,70 +1261,111 @@ if (require.main === module) {
         }
 
         if (req.url === '/test-trade' && req.method === 'POST') {
-            try {
-                if (!engine || !engine.attachedAccounts || engine.attachedAccounts.length === 0) {
-                    res.writeHead(400, { 'Content-Type': 'application/json' });
-                    return res.end(JSON.stringify({ success: false, error: 'No attached broker accounts found in engine' }));
-                }
+            let bodyStr = '';
+            req.on('data', chunk => bodyStr += chunk);
+            req.on('end', async () => {
+                try {
+                    if (!engine || !engine.attachedAccounts || engine.attachedAccounts.length === 0) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: 'No attached broker accounts found in engine' }));
+                    }
 
-                const attached = engine.attachedAccounts[0];
-                const acc = await engine.metaApi.metatraderAccountApi.getAccount(attached.id);
-                let connection = (engine.connections && engine.connections.get(attached.id)) || acc.getStreamingConnection();
-                if (!connection.synchronized) {
-                    try {
-                        await connection.connect();
-                        await connection.waitSynchronized();
-                    } catch (e) {}
-                }
+                    let reqBody = {};
+                    try { reqBody = bodyStr ? JSON.parse(bodyStr) : {}; } catch (e) {}
+                    const targetLogin = reqBody.login ? String(reqBody.login) : null;
+                    const attached = (targetLogin && engine.attachedAccounts.find(a => String(a.login) === targetLogin))
+                        || engine.attachedAccounts[0];
 
-                const sym = 'XAUUSDc';
-                const terminalState = connection.terminalState;
-                const price = terminalState ? terminalState.price(sym) : null;
-                const entryPrice = (price && price.ask) ? price.ask : (engine.lastPrices[sym] ? engine.lastPrices[sym].ask : 3902.0);
-                const slDist = 1.50;
-                const slPrice = Number((entryPrice - slDist).toFixed(3));
-                const testRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
+                    const acc = await engine.metaApi.metatraderAccountApi.getAccount(attached.id);
+                    let connection = (engine.connections && engine.connections.get(attached.id)) || acc.getStreamingConnection();
+                    if (!connection.synchronized) {
+                        try {
+                            await connection.connect();
+                            await connection.waitSynchronized();
+                        } catch (e) {}
+                    }
 
-                const lots = engine.calculateLotSize(connection, sym, entryPrice, slPrice, testRisk);
-                addEngineLog(`[TEST TRADE TRIGGERED] Placing ${testRisk}% BUY on ${sym} | Lots: ${lots} | Entry: ${entryPrice} | SL: ${slPrice} | Risk Dist: ${slDist}`);
+                    const terminalState = connection.terminalState;
+                    const allowedInstruments = (attached && Array.isArray(attached.instruments) && attached.instruments.length > 0)
+                        ? attached.instruments
+                        : ['BTCUSD', 'XAUUSD'];
 
-                const result = await connection.createMarketBuyOrder(sym, lots, slPrice, 0, {
-                    comment: `Ladder5M Risk:${slDist.toFixed(2)}`,
-                    magic: MAGIC_NUMBER
-                });
+                    let sym = null;
+                    let price = null;
+                    for (const candidate of SYMBOLS) {
+                        if (!matchesAttachedInstrument(candidate, allowedInstruments)) continue;
+                        const p = terminalState ? terminalState.price(candidate) : null;
+                        if (p && p.ask) {
+                            sym = candidate;
+                            price = p;
+                            break;
+                        }
+                    }
+                    if (!sym) {
+                        for (const candidate of SYMBOLS) {
+                            const p = terminalState ? terminalState.price(candidate) : null;
+                            if (p && p.ask) {
+                                sym = candidate;
+                                price = p;
+                                break;
+                            }
+                        }
+                    }
+                    if (!sym || !price || !price.ask) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: `No live market quote available for ${allowedInstruments.join(', ')} (market may be closed).` }));
+                    }
 
-                addEngineLog(`[TEST TRADE SUCCESS] Order ID: ${result ? result.orderId : 'Accepted'} on ${sym}`);
+                    const entryPrice = price.ask;
+                    const upperSym = sym.toUpperCase();
+                    const slDist = upperSym.includes('BTC') ? 100.0 : (upperSym.includes('NAS') ? 20.0 : 1.50);
+                    const slPrice = Number((entryPrice - slDist).toFixed(2));
+                    const testRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
 
-                engine.sendSyncPayload({
-                    login: String(attached.login),
-                    server: attached.server,
-                    event: 'OPEN',
-                    activeTrade: {
+                    const lots = engine.calculateLotSize(connection, sym, entryPrice, slPrice, testRisk);
+                    addEngineLog(`[TEST TRADE TRIGGERED] ${attached.login} | Placing ${testRisk}% BUY on ${sym} | Lots: ${lots} | Entry: ${entryPrice} | SL: ${slPrice}`);
+
+                    const result = await connection.createMarketBuyOrder(sym, lots, slPrice, 0, {
+                        comment: `TestBot ${testRisk}%`,
+                        magic: MAGIC_NUMBER
+                    });
+
+                    addEngineLog(`[TEST TRADE SUCCESS] Order ID: ${result ? result.orderId : 'Accepted'} on ${sym}`);
+
+                    engine.sendSyncPayload({
+                        login: String(attached.login),
+                        server: attached.server,
+                        event: 'OPEN',
+                        activeTrade: {
+                            symbol: sym,
+                            type: 'BUY',
+                            lots: lots,
+                            entry: entryPrice.toFixed(2),
+                            target: 'Stepped Ladder',
+                            trailing: 'Initial SL',
+                            pnl: '+$0.00'
+                        }
+                    });
+
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({
+                        success: true,
+                        login: attached.login,
+                        orderId: result ? result.orderId : 'Accepted',
                         symbol: sym,
-                        type: 'BUY',
                         lots: lots,
                         entry: entryPrice.toFixed(2),
-                        target: 'Stepped Ladder',
-                        trailing: 'Initial SL',
-                        pnl: '+$0.00'
-                    }
-                });
-
-                res.writeHead(200, { 'Content-Type': 'application/json' });
-                return res.end(JSON.stringify({
-                    success: true,
-                    orderId: result ? result.orderId : 'Accepted',
-                    symbol: sym,
-                    lots: lots,
-                    entry: entryPrice.toFixed(2),
-                    sl: slPrice.toFixed(2),
-                    message: `1.0% Test Trade placed successfully on Exness!`
-                }));
-            } catch (tradeErr) {
-                addEngineLog(`[TEST TRADE ERROR] ${tradeErr.message}`);
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                return res.end(JSON.stringify({ success: false, error: tradeErr.message }));
-            }
+                        sl: slPrice.toFixed(2),
+                        riskPercent: testRisk,
+                        message: `${testRisk}% Test BUY placed on ${sym} (${lots} lots)`
+                    }));
+                } catch (tradeErr) {
+                    addEngineLog(`[TEST TRADE ERROR] ${tradeErr.message}`);
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, error: tradeErr.message }));
+                }
+            });
+            return;
         }
 
         if (req.url === '/candles') {

@@ -27754,6 +27754,7 @@ function saveManagerAccountSettings() {
                 if (act === 'toggle-sidebar') toggleSidebarCollapse();
                 else if (act === 'toggle-theme') toggleTheme();
                 else if (act === 'lock-portal') lockPortal();
+                else if (act === 'test-bot-trade') triggerTestBotTrade(actionEl);
                 else if (act === 'toggle-journal') toggleJournalSubmenu();
                 else if (act === 'open-add-account') openAddAccountPage();
                 else if (act === 'close-add-account') closeAddAccountPage();
@@ -27781,6 +27782,41 @@ function saveManagerAccountSettings() {
             const spSymEl = e.target.closest('#spSymbolTabs [data-symbol]');
             if (spSymEl) setStrategyPerfSymbol(spSymEl.dataset.symbol);
         });
+    }
+
+    async function triggerTestBotTrade(btn) {
+        const activeAcc = (accounts || []).find(a => a.id === selectedAccountId) || (accounts && accounts[0]);
+        if (!activeAcc || !activeAcc.login) {
+            alert('No connected account found. Please add an MT5 account first.');
+            return;
+        }
+        if (btn && btn.dataset.busy === '1') return;
+        const ok = confirm(`Place a live TEST BUY trade on "${activeAcc.name}" (Login ${activeAcc.login}) using its ${activeAcc.riskPercent || 2}% risk lot size?`);
+        if (!ok) return;
+
+        if (btn) {
+            btn.dataset.busy = '1';
+            btn.style.opacity = '0.5';
+        }
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/portal/test-trade`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ login: String(activeAcc.login) })
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                throw new Error(json.error || `Request failed (${res.status})`);
+            }
+            alert(`Test BUY Trade Placed!\n\nAccount: ${activeAcc.name} (${json.login || activeAcc.login})\nSymbol: ${json.symbol}\nLots: ${json.lots}\nEntry: ${json.entry}\nSL: ${json.sl}\nRisk: ${json.riskPercent}%`);
+        } catch (err) {
+            alert(`Test Trade Failed:\n${err.message}`);
+        } finally {
+            if (btn) {
+                btn.dataset.busy = '0';
+                btn.style.opacity = '1';
+            }
+        }
     }
 
     window.addEventListener('DOMContentLoaded', bindStaticDomEvents);

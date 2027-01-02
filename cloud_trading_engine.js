@@ -331,27 +331,29 @@ class LitmusCloudEngine {
             lossPerLot = 100.0 * riskDist;
         }
 
-        if (lossPerLot <= 0) return minLot;
+        if (lossPerLot <= 0) return 0;
 
         if (!equity || equity <= 0) {
-            addEngineLog(`[LOT SIZING WARNING] Equity not yet loaded for account, defaulting to minLot (${minLot})`);
-            return minLot;
+            addEngineLog(`[LOT SIZING SKIP] Equity not yet loaded for account, skipping trade.`);
+            return 0;
         }
 
         const riskAmount = equity * ((riskPercent || 2.0) / 100.0);
-        let lot = riskAmount / lossPerLot;
+        const exactLot = riskAmount / lossPerLot;
 
-        if (lot < minLot) {
+        if (exactLot < minLot) {
             const actualRiskOnMinLot = minLot * lossPerLot;
             const actualRiskPct = (actualRiskOnMinLot / equity) * 100.0;
-            addEngineLog(`[MIN LOT CONSTRAINT] Exact 2% risk requires ${lot.toFixed(4)} lots, but broker minimum is ${minLot}. Trading ${minLot} lots (Risk: ${actualRiskPct.toFixed(1)}% of ${equity.toFixed(2)} ${currency || (isCent ? 'USC' : 'USD')}).`);
-            lot = minLot;
-        } else {
-            lot = Math.min(maxLot, lot);
-            lot = Math.round(lot / lotStep) * lotStep; // Use Math.round to get as close to exact 2.0% as broker volumeStep allows
+            addEngineLog(`[RISK GUARD SKIP] Exact ${riskPercent || 2.0}% risk requires ${exactLot.toFixed(4)} lots (< ${minLot} minLot). Trading ${minLot} would risk ${actualRiskPct.toFixed(2)}% — skipping trade.`);
+            return 0;
         }
 
-        return parseFloat(Math.max(minLot, lot).toFixed(2));
+        // Always floor to lotStep so actual risk never exceeds the chosen percentage
+        const clamped = Math.min(maxLot, exactLot);
+        const flooredLot = Math.floor((clamped / lotStep) + 1e-9) * lotStep;
+        if (flooredLot < minLot) return 0;
+
+        return parseFloat(flooredLot.toFixed(2));
     }
 
     // Update Macro Filters (D1 Previous Day Close & 4H Previous Candle Close)
@@ -1340,6 +1342,10 @@ if (require.main === module) {
                     const testRisk = (attached && Number(attached.riskPercent) > 0) ? Number(attached.riskPercent) : RISK_PERCENT;
 
                     const lots = engine.calculateLotSize(connection, sym, entryPrice, slPrice, testRisk);
+                    if (!lots || lots <= 0) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({ success: false, error: `Skipped: ${testRisk}% risk requires less than 0.01 min lot on ${sym} (would exceed ${testRisk}% risk).` }));
+                    }
                     addEngineLog(`[TEST TRADE TRIGGERED] ${attached.login} | Placing ${testRisk}% BUY on ${sym} | Lots: ${lots} | Entry: ${entryPrice} | SL: ${slPrice}`);
 
                     const result = await connection.createMarketBuyOrder(sym, lots, slPrice, 0, {

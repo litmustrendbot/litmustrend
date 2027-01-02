@@ -1285,6 +1285,13 @@ if (require.main === module) {
                         } catch (e) {}
                     }
 
+                    if (Array.isArray(reqBody.instruments) && reqBody.instruments.length > 0) {
+                        attached.instruments = reqBody.instruments;
+                    }
+                    if (Number(reqBody.riskPercent) > 0) {
+                        attached.riskPercent = Number(reqBody.riskPercent);
+                    }
+
                     const terminalState = connection.terminalState;
                     const allowedInstruments = (attached && Array.isArray(attached.instruments) && attached.instruments.length > 0)
                         ? attached.instruments

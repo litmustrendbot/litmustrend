@@ -27802,7 +27802,11 @@ function saveManagerAccountSettings() {
             const res = await fetch(`${API_BASE_URL}/api/portal/test-trade`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ login: String(activeAcc.login) })
+                body: JSON.stringify({
+                    login: String(activeAcc.login),
+                    instruments: Array.isArray(activeAcc.instruments) && activeAcc.instruments.length > 0 ? activeAcc.instruments : [activeAcc.instrument || 'XAUUSD'],
+                    riskPercent: activeAcc.riskPercent || 2
+                })
             });
             const json = await res.json();
             if (!res.ok || !json.success) {

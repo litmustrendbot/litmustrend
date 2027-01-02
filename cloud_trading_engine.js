@@ -1072,11 +1072,13 @@ class LitmusCloudEngine {
                 const isDec1MLeg = pos.comment && pos.comment.includes('Dec1M_');
                 const lockedR = isDec1MLeg ? getDec1mLockedR(curR) : getLadderLockedR(curR);
                 if (lockedR >= 0.0) {
+                    const digits = getSymbolDigits(pos.symbol);
+                    const stepEps = isForexSymbol(pos.symbol) ? 0.00001 : 0.05;
                     let targetSL = 0;
                     if (pos.type === 'POSITION_TYPE_BUY') {
-                        targetSL = parseFloat((openPrice + (lockedR * riskDist)).toFixed(2));
-                        if (targetSL > sl + 0.05) {
-                            console.log(`[Ladder Trail] Moving BUY SL on ${pos.symbol} to Lock +${lockedR}R (New SL: ${targetSL.toFixed(2)})`);
+                        targetSL = parseFloat((openPrice + (lockedR * riskDist)).toFixed(digits));
+                        if (targetSL > sl + stepEps) {
+                            console.log(`[Ladder Trail] Moving BUY SL on ${pos.symbol} to Lock +${lockedR}R (New SL: ${targetSL.toFixed(digits)})`);
                             await connection.modifyPosition(pos.id, targetSL, pos.takeProfit);
                             const liveAcc = connection.terminalState ? connection.terminalState.accountInformation : null;
                             this.sendSyncPayload({
@@ -1087,7 +1089,7 @@ class LitmusCloudEngine {
                                     symbol: pos.symbol,
                                     type: 'BUY',
                                     lots: pos.volume,
-                                    entry: openPrice.toFixed(2),
+                                    entry: openPrice.toFixed(digits),
                                     target: 'Stepped Ladder',
                                     trailing: `+${lockedR.toFixed(1)}R Locked`,
                                     pnl: `${pos.unrealizedProfit >= 0 ? '+' : ''}$${(pos.unrealizedProfit || 0).toFixed(2)}`
@@ -1095,9 +1097,9 @@ class LitmusCloudEngine {
                             });
                         }
                     } else if (pos.type === 'POSITION_TYPE_SELL') {
-                        targetSL = parseFloat((openPrice - (lockedR * riskDist)).toFixed(2));
-                        if (targetSL < sl - 0.05 || sl === 0) {
-                            console.log(`[Ladder Trail] Moving SELL SL on ${pos.symbol} to Lock +${lockedR}R (New SL: ${targetSL.toFixed(2)})`);
+                        targetSL = parseFloat((openPrice - (lockedR * riskDist)).toFixed(digits));
+                        if (targetSL < sl - stepEps || sl === 0) {
+                            console.log(`[Ladder Trail] Moving SELL SL on ${pos.symbol} to Lock +${lockedR}R (New SL: ${targetSL.toFixed(digits)})`);
                             await connection.modifyPosition(pos.id, targetSL, pos.takeProfit);
                             const liveAcc = connection.terminalState ? connection.terminalState.accountInformation : null;
                             this.sendSyncPayload({
@@ -1108,7 +1110,7 @@ class LitmusCloudEngine {
                                     symbol: pos.symbol,
                                     type: 'SELL',
                                     lots: pos.volume,
-                                    entry: openPrice.toFixed(2),
+                                    entry: openPrice.toFixed(digits),
                                     target: 'Stepped Ladder',
                                     trailing: `+${lockedR.toFixed(1)}R Locked`,
                                     pnl: `${pos.unrealizedProfit >= 0 ? '+' : ''}$${(pos.unrealizedProfit || 0).toFixed(2)}`
